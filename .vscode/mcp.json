@@ -1,0 +1,10 @@
+{
+  "servers": {
+    "codegraph": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/.codegraph/codegraph-server",
+      "args": ["--mcp"],
+      "env": {"CODEGRAPH_TELEMETRY": "off"}
+    }
+  }
+}
