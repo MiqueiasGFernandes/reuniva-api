@@ -1,0 +1,234 @@
+openapi: 3.1.2
+info:
+  title: Reuniva Organization Registration API
+  version: 1.0.0
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /organization-registrations:
+    post:
+      operationId: createOrganizationRegistration
+      summary: Iniciar ou reenviar uma solicitação de cadastro
+      description: A chave é exclusiva no escopo da conta autenticada. Reenviar os dados originais com a mesma chave devolve a representação atual e preserva a identificação e as correções. A mesma chave em outra conta é independente.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRegistration'
+      responses:
+        '201':
+          description: Solicitação aceita e pendente de designação
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingRegistration'
+        '200':
+          description: Solicitação existente no escopo da conta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '400':
+          description: Dados inválidos, incluindo campos obrigatórios ausentes ou aceite ausente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: A chave do titular corresponde a um pedido vencido ou a dados diferentes
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        enum: [REGISTRATION_EXPIRED, IDEMPOTENCY_CONFLICT]
+  /organization-registrations/{organizationId}:
+    get:
+      operationId: getOrganizationRegistration
+      summary: Consultar uma solicitação da própria conta
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Solicitação da conta autenticada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Solicitação indisponível, com a mesma resposta para pedidos inexistentes, vencidos ou de outra conta
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        const: REGISTRATION_NOT_FOUND
+    put:
+      operationId: replacePendingRegistrationDetails
+      summary: Corrigir os cinco dados de uma solicitação pendente da própria conta
+      description: A substituição preserva o identificador, o vencimento e a identidade do POST original.
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationDetails'
+      responses:
+        '200':
+          description: Solicitação pendente com os dados corrigidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PendingRegistration'
+        '400':
+          description: Dados cadastrais inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Solicitação indisponível, com a mesma resposta para pedidos inexistentes, vencidos ou de outra conta
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        const: REGISTRATION_NOT_FOUND
+        '409':
+          description: Solicitação da própria conta já concluída
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Error'
+                  - properties:
+                      code:
+                        const: REGISTRATION_ALREADY_COMPLETED
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  responses:
+    Unauthorized:
+      description: Autenticação ausente ou inválida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    OrganizationDetails:
+      type: object
+      additionalProperties: false
+      required: [name, municipality, stateCode, email, phone]
+      properties:
+        name:
+          type: string
+          pattern: '\S'
+        municipality:
+          type: string
+          pattern: '\S'
+        stateCode:
+          type: string
+          enum: [AC, AL, AP, AM, BA, CE, DF, ES, GO, MA, MT, MS, MG, PA, PB, PR, PE, PI, RJ, RN, RS, RO, RR, SC, SP, SE, TO]
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          pattern: '\S'
+    CreateRegistration:
+      type: object
+      additionalProperties: false
+      required: [organization, acceptedTerms]
+      properties:
+        organization:
+          $ref: '#/components/schemas/OrganizationDetails'
+        acceptedTerms:
+          const: true
+    Registration:
+      oneOf:
+        - $ref: '#/components/schemas/PendingRegistration'
+        - $ref: '#/components/schemas/CompletedRegistration'
+    PendingRegistration:
+      type: object
+      additionalProperties: false
+      required: [organizationId, state, expiresAt, organization]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        state:
+          const: pending
+        expiresAt:
+          type: string
+          format: date-time
+        organization:
+          $ref: '#/components/schemas/OrganizationDetails'
+    CompletedRegistration:
+      type: object
+      additionalProperties: false
+      required: [organizationId, state]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        state:
+          const: completed
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    ValidationError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - required: [fields]
+          properties:
+            fields:
+              type: array
+              items:
+                type: string

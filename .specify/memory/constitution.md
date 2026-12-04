@@ -1,5 +1,11 @@
 <!--
 Sync Impact Report
+Versão: 1.1.0 → 2.0.0 (MAJOR, mudança da estratégia obrigatória de testes).
+Princípios ajustados: Testing Strategy, Continuous Integration and Quality Gates e Definition of Done.
+Regra adicionada: formulário e sequência de esclarecimento no AI-First Development.
+Ratificação geral: pendente.
+
+Sync Impact Report
 Versão: 1.0.0 → 1.1.0 (MINOR, inclusão de princípios de produto).
 Princípios modificados ou renomeados: nenhum.
 Princípios adicionados: Simplicity First, Automation First, Privacy by Design,
@@ -192,14 +198,15 @@ O ciclo obrigatório é:
 
 ### IX. Testing Strategy
 
-A estratégia de testes MUST respeitar uma distribuição equilibrada entre testes unitários, integração, contratos e end-to-end.
+A cobertura automatizada de regras de negócio MUST ser feita por testes end-to-end (E2E).
+Testes unitários MAY cobrir comportamentos técnicos isolados quando úteis.
 
 | Tipo | Responsabilidade |
 |---|---|
-| Unitário | Entidades, Value Objects, regras de negócio e casos de uso isolados |
+| Unitário | Comportamentos técnicos isolados, quando aplicável |
 | Integração | Persistência, adapters, mensageria e integrações reais |
 | Contrato | Compatibilidade entre APIs, módulos e sistemas |
-| End-to-End | Jornadas críticas do usuário |
+| End-to-End | Regras de negócio e jornadas críticas do usuário |
 | Segurança | Autenticação, autorização e isolamento de tenants |
 | Regressão | Prevenção da recorrência de defeitos |
 
@@ -391,6 +398,15 @@ Agentes de inteligência artificial estão sujeitos às mesmas restrições apli
 - Agentes MUST NOT declarar sucesso de verificações que não foram efetivamente realizadas.
 - Alterações destrutivas ou que afetem segurança e dados MUST receber aprovação humana apropriada.
 
+#### Perguntas e decisões
+
+- Quando precisar esclarecer uma informação relevante ou obter uma decisão do responsável, o agente MUST seguir o [fluxo de esclarecimento do `$speckit-clarify`](../../.agents/skills/speckit-clarify/SKILL.md).
+- O agente MUST apresentar uma pergunta de cada vez, em formulário quando disponível. A pergunta MUST ser completa, compreensível por si só e acompanhada de uma frase sobre o impacto da decisão.
+- Quando houver opções, o formulário MUST oferecer de duas a cinco alternativas mutuamente exclusivas, com a recomendação em primeiro lugar e a justificativa correspondente. Quando a decisão exigir texto livre, o agente MUST pedir uma resposta curta de até cinco palavras e sugerir uma resposta quando houver base para isso.
+- Quando o formulário estiver indisponível, o agente MUST usar os rótulos e a tabela de alternativas do `$speckit-clarify` na conversa. Uma resposta explícita como “sim” ou “recomendada” aceita a recomendação apresentada.
+- O agente MUST aguardar resposta explícita antes de executar trabalho que dependa dela. Resposta ambígua MUST ser esclarecida na mesma pergunta. Silêncio ou opção pré-selecionada MUST NOT ser tratados como aprovação.
+- Após validar a resposta, o agente MUST registrar a decisão no artefato correspondente antes de fazer outra pergunta. Cada rodada de esclarecimento MUST terminar quando as ambiguidades relevantes forem resolvidas, quando o responsável pedir para parar ou ao atingir cinco perguntas. Pendências relevantes MUST ser registradas.
+
 ### XXIII. Continuous Integration and Quality Gates
 
 Alterações que violem os quality gates obrigatórios MUST NOT ser integradas à branch principal.
@@ -401,9 +417,9 @@ O pipeline MUST contemplar, conforme aplicabilidade:
 - Formatação de código.
 - Linting.
 - Verificação estática de tipos.
-- Testes unitários.
+- Testes unitários de comportamentos técnicos, quando aplicáveis.
 - Testes de integração.
-- Testes de jornadas críticas.
+- Testes E2E para regras de negócio e jornadas críticas.
 - Verificação de secrets.
 - Análise de vulnerabilidades.
 - Validação de migrations.
@@ -429,7 +445,8 @@ Uma funcionalidade somente poderá ser considerada concluída quando todos os cr
 - [ ] Conformidade com a Constitution.
 - [ ] Conformidade com os limites arquiteturais.
 - [ ] Regras de domínio protegidas.
-- [ ] Testes unitários implementados.
+- [ ] Testes E2E cobrem as regras de negócio.
+- [ ] Testes unitários de comportamentos técnicos implementados quando aplicáveis.
 - [ ] Testes de integração implementados quando aplicáveis.
 - [ ] Jornadas críticas validadas quando aplicáveis.
 - [ ] Cenários negativos e de fronteira considerados.
@@ -488,7 +505,7 @@ O versionamento MUST seguir Semantic Versioning:
 A conformidade MUST ser revisada no planejamento técnico (XXI) e na conclusão da funcionalidade
 (Definition of Done), considerando as exceções aprovadas.
 
-**Version:** 1.1.0
+**Version:** 2.0.0
 
 **Status:** Proposed
 
