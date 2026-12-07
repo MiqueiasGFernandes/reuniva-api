@@ -1,0 +1,6 @@
+databases:
+  - name: reuniva-db
+    databaseName: reuniva
+    region: virginia
+    plan: free
+    ipAllowList: []
