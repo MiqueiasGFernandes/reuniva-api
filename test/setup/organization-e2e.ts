@@ -1,0 +1,98 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { faker } from '@faker-js/faker';
+import { randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
+import { Pool } from 'pg';
+import { REGISTRATION_CLOCK } from '@organizations/application/ports/registration-clock.port';
+import { REGISTRATION_DESIGNATION } from '@organizations/application/ports/registration-designation.port';
+import {
+  REGISTRATION_IDENTITY,
+  type IRegistrationIdentityPort,
+} from '@organizations/application/ports/registration-identity.port';
+import { REGISTRATION_MAC_KEYS } from '@organizations/application/dtos/registration-mac-keys.dto';
+import { REGISTRATION_POOL } from '@organizations/infrastructure/registration-pool.token';
+import { PgRegistrationTransaction } from '@organizations/infrastructure/pg-organization-registration.repository';
+import { AppModule } from '../../src/app.module';
+import { configureHttp } from '../../src/main';
+
+export async function startOrganizationE2e() {
+  faker.seed(1001);
+  const address = execFileSync('docker', [
+    'compose', '-f', 'compose.test.yml', 'port', 'database', '5432',
+  ], { encoding: 'utf8' }).trim();
+  const connectionString = `postgresql://org001:org001-test@${address}/org001`;
+  const schema = `registration_${randomUUID().replaceAll('-', '')}`;
+  const admin = new Pool({ connectionString });
+  const pool = new Pool({ connectionString, options: `-c search_path=${schema}` });
+  const close = async () => {
+    try {
+      await app?.close();
+    } finally {
+      try {
+        await pool.end();
+        await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+      } finally {
+        await admin.end();
+      }
+    }
+  };
+  let app: INestApplication | undefined;
+  try {
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    await pool.query(await readFile(
+      'database/migrations/001_create_organization_registrations.sql', 'utf8',
+    ));
+    const clock = { time: new Date('2026-12-04T12:00:00Z'), now() { return this.time; } };
+    await pool.query('CREATE TABLE test_accounts (id text PRIMARY KEY, active boolean NOT NULL)');
+    await pool.query("INSERT INTO test_accounts VALUES ('owner', true), ('other', true)");
+    const controls = {
+      allowDesignation: true,
+      onDesignation: undefined as (() => Promise<void>) | undefined,
+      beforeAccountLock: undefined as ((accountId: string) => void) | undefined,
+    };
+    const identity: IRegistrationIdentityPort = {
+      async authenticate(authorization) {
+        if (authorization === 'Bearer owner') return 'owner';
+        if (authorization === 'Bearer other') return 'other';
+        return null;
+      },
+      async lockAccountAndCheckIfActive(transaction, accountId) {
+        controls.beforeAccountLock?.(accountId);
+        if (!(transaction instanceof PgRegistrationTransaction)) throw new Error('Unknown transaction');
+        const result = await transaction.client.query(
+          'SELECT active FROM test_accounts WHERE id = $1 FOR UPDATE', [accountId],
+        );
+        return result.rows[0]?.active === true;
+      },
+    };
+    await pool.query('CREATE TABLE test_designations (organization_id uuid PRIMARY KEY, account_id text NOT NULL)');
+    const designation = {
+      async designate(transaction: PgRegistrationTransaction, accountId: string, organizationId: string) {
+        if (!controls.allowDesignation) return false;
+        await transaction.client.query(
+          'INSERT INTO test_designations VALUES ($1, $2)', [organizationId, accountId],
+        );
+        await controls.onDesignation?.();
+        return true;
+      },
+    };
+    const testing = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(REGISTRATION_POOL).useValue(pool)
+      .overrideProvider(REGISTRATION_DESIGNATION).useValue(designation)
+      .overrideProvider(REGISTRATION_IDENTITY).useValue(identity)
+      .overrideProvider(REGISTRATION_CLOCK).useValue(clock)
+      .overrideProvider(REGISTRATION_MAC_KEYS).useValue({
+        currentVersion: 1, keys: new Map([[1, Buffer.alloc(32, 1)]]),
+      })
+      .compile();
+    app = testing.createNestApplication();
+    configureHttp(app);
+    await app.listen(0, '127.0.0.1');
+    return { app, pool, clock, controls, url: await app.getUrl(), close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
