@@ -10,6 +10,7 @@ import {
 import type { HttpServer } from '@nestjs/common';
 import { InvalidRegistration } from '../../module/organizations/application/exceptions/invalid-registration';
 import { RegistrationError } from '../../module/organizations/domain/exceptions/registration-error';
+import { requestContext } from '../../observability';
 
 const registrationErrors: Record<RegistrationError['code'], [HttpStatus, string]> = {
   UNAUTHORIZED: [HttpStatus.UNAUTHORIZED, 'Authentication is required'],
@@ -49,7 +50,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       this.adapter.reply(response, error.getResponse(), error.getStatus());
       return;
     }
-    this.logger.error({ event: 'registration_request_failed' });
+    this.logger.error({ event: 'registration_request_failed', message: 'Falha inesperada no processamento da requisição.', requestId: requestContext.getStore() ?? null });
     this.adapter.reply(response, {
       code: 'INTERNAL_ERROR', message: 'Registration unavailable',
     }, HttpStatus.INTERNAL_SERVER_ERROR);

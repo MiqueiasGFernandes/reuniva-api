@@ -27,6 +27,7 @@ import { OrganizationRegistrationEntity } from '../../domain/entities/organizati
 import type { RegistrationTransaction } from '../ports/registration-transaction';
 import type { ISubmitOrganizationRegistrationRequestUseCase } from '../../domain/use-cases/submit-organization-registration-request.use-case';
 import type { SubmitOrganizationRegistrationCommand } from '../../domain/use-cases/organization-registration.commands';
+import { REGISTRATION_LOGGER, type RegistrationLogger } from '../ports/registration-logger.port';
 
 type Submission = Awaited<ReturnType<ISubmitOrganizationRegistrationRequestUseCase['execute']>>;
 
@@ -53,6 +54,7 @@ export class SubmitOrganizationRegistrationRequestUseCase implements ISubmitOrga
     @Inject(REGISTRATION_CLOCK) private readonly clock: RegistrationClock,
     private readonly organizationDetailsMapper: OrganizationDetailsMapper,
     @Inject(REGISTRATION_MAC_KEYS) private readonly macKeys: RegistrationMacKeysDto,
+    @Inject(REGISTRATION_LOGGER) private readonly logger: RegistrationLogger,
   ) {}
 
   async execute({ authorization, idempotencyKey, input }: SubmitOrganizationRegistrationCommand) {
@@ -105,7 +107,9 @@ export class SubmitOrganizationRegistrationRequestUseCase implements ISubmitOrga
       return this.replayExistingRequest(transaction, conflictingRegistration, details);
     });
 
-    return this.resolveSubmission(result);
+    const submission = this.resolveSubmission(result);
+    if (submission.created) this.logger.info({ event: 'registration_submitted', message: 'Solicitação de cadastro recebida e pendente de conclusão.' });
+    return submission;
   }
 
   private resolveSubmission<Kind extends keyof SubmissionResults>(

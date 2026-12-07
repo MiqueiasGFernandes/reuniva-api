@@ -23,6 +23,7 @@ import {
 } from './infrastructure/providers/registration-integration.providers';
 import { registrationMacKeysProvider } from './infrastructure/providers/registration-mac-keys.provider';
 import { registrationPoolProvider } from './infrastructure/providers/registration-pool.provider';
+import { registrationLoggerProvider } from './infrastructure/providers/registration-logger.provider';
 import { RegistrationExpirationRunner } from './infrastructure/registration-expiration.runner';
 import { OrganizationRegistrationController } from './presentation/organization-registration.controller';
 
@@ -38,6 +39,7 @@ import { OrganizationRegistrationController } from './presentation/organization-
     unavailableRegistrationIdentityProvider,
     registrationClockProvider,
     registrationPoolProvider,
+    registrationLoggerProvider,
     registrationMacKeysProvider,
     OrganizationDetailsMapper,
     PgOrganizationRegistrationMapper,

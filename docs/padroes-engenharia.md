@@ -26,6 +26,14 @@
 - Use `@Injectable()` nas classes que o NestJS constrói como providers e
   `@Inject(token)` para portas tipadas por interfaces. Nos casos de uso, a exceção
   de dependência do NestJS cobre os decoradores de injeção.
+- Registre eventos estruturados relevantes de negócio nos casos de uso por uma porta,
+  após a confirmação da transação. Não registre dados pessoais, credenciais ou identificadores
+  sem necessidade; evite duplicar falhas já registradas na borda. Logs não são trilha de auditoria.
+- Use o Logger padrão do NestJS com mensagens em português, nível adequado, contexto e
+  `requestId` quando houver requisição. Registre latência de chamadas externas sem incluir
+  conteúdo, parâmetros ou credenciais; use `debug` para informações detalhadas de execução.
+  Na porta, escolha explicitamente `log`, `debug`, `verbose`, `warn`, `error` ou `fatal`
+  conforme a gravidade do evento, preservando o filtro de `LOG_LEVEL` do NestJS.
 
 ## Dados e permissões
 

@@ -36,11 +36,11 @@ export class RegistrationExpirationRunner implements OnApplicationBootstrap, OnM
     let delay = this.reconciliationIntervalMs;
     try {
       const { count, failed, maxDelayMs, nextDelayMs } = await this.expireDue.execute();
-      if (count) this.logger.log({ event: 'registration_expiration', count, maxDelayMs });
-      if (failed) this.logger.error({ event: 'registration_expiration_failed', count: failed });
+      if (count) this.logger.log({ event: 'registration_expiration', message: 'Solicitações vencidas foram expiradas.', count, maxDelayMs });
+      if (failed) this.logger.error({ event: 'registration_expiration_failed', message: 'Não foi possível expirar algumas solicitações.', count: failed });
       if (nextDelayMs != null) delay = Math.max(1, Math.min(delay, nextDelayMs));
     } catch {
-      this.logger.error({ event: 'registration_expiration_failed' });
+      this.logger.error({ event: 'registration_expiration_failed', message: 'Falha na verificação de solicitações vencidas.' });
     }
     if (this.stopping) return;
     this.timer = setTimeout(() => { void this.run(); }, delay);

@@ -19,6 +19,7 @@ import { RegistrationError } from '../../domain/exceptions/registration-error';
 import type { RegistrationTransaction } from '../ports/registration-transaction';
 import { RegistrationCompletionStatus, type OrganizationRegistrationEntity } from '../../domain/entities/organization-registration.entity';
 import type { ICompleteOrganizationRegistrationUseCase } from '../../domain/use-cases/complete-organization-registration.use-case';
+import { REGISTRATION_LOGGER, type RegistrationLogger } from '../ports/registration-logger.port';
 import {
   REGISTRATION_COMPLETION_STRATEGIES,
   type RegistrationCompletionStrategies,
@@ -33,6 +34,7 @@ export class CompleteOrganizationRegistrationUseCase implements ICompleteOrganiz
     @Inject(REGISTRATION_CLOCK) private readonly clock: RegistrationClock,
     @Inject(REGISTRATION_COMPLETION_STRATEGIES)
     private readonly completionStrategies: RegistrationCompletionStrategies,
+    @Inject(REGISTRATION_LOGGER) private readonly logger: RegistrationLogger,
   ) {}
 
   async execute(accountId: string, organizationId: string): Promise<boolean> {
@@ -52,7 +54,10 @@ export class CompleteOrganizationRegistrationUseCase implements ICompleteOrganiz
       return strategy.execute(transaction, registration);
     });
 
-    if (completionResult) return true;
+    if (completionResult === true) {
+      this.logger.info({ event: 'registration_completed', message: 'Cadastro da organização concluído.' });
+      return true;
+    }
     throw completionResult;
   }
 

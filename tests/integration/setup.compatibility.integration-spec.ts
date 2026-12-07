@@ -23,7 +23,7 @@ it('handles pool errors without logging connection details', async () => {
     const pool = module.get<Pool>(REGISTRATION_POOL);
     try {
       pool.emit('error', new Error('Synthetic connection details'));
-      expect(log).toHaveBeenCalledWith({ event: 'registration_database_idle_connection_failed' });
+      expect(log).toHaveBeenCalledWith({ event: 'registration_database_idle_connection_failed', message: 'Falha em conexão ociosa com o banco de dados.' });
     } finally {
       await module.close();
       await pool.end();

@@ -15,6 +15,7 @@ import {
   type OrganizationRegistrationDto,
 } from '../../application/dtos/organization-registration.dto';
 import { RegistrationState } from '../../domain/entities/organization-registration.entity';
+import { requestContext } from '../../../../observability';
 
 const responseTypes = {
   pending: PendingRegistrationDto,
@@ -43,7 +44,7 @@ export class RegistrationResponseInterceptor implements NestInterceptor {
         }),
         tap(() => { outcome = 'success'; }),
         finalize(() => {
-          this.logger.debug({ event: 'registration_request', outcome, durationMs: performance.now() - start });
+          this.logger.debug({ event: 'registration_request', message: 'Processamento da solicitação de cadastro encerrado.', outcome, durationMs: performance.now() - start, requestId: requestContext.getStore() ?? null });
         }),
       );
     });

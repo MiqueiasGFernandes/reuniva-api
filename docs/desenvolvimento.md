@@ -2,6 +2,10 @@
 
 Use a versão do Node.js indicada em `.nvmrc`. Instale as dependências com `npm ci`.
 
+`LOG_LEVEL` define o nível mínimo dos logs do NestJS: `fatal`, `error`, `warn`,
+`log`, `debug` ou `verbose`. O padrão é `log`; valores inválidos impedem a inicialização.
+Cada requisição recebe um `X-Request-Id` gerado pelo servidor para correlação.
+
 - `npm run build`: compila a aplicação.
 - `npm run test:unit`: executa os testes unitários.
 - `npm run test:integration`: executa os testes de integração.

@@ -1,6 +1,7 @@
 import { createOrganizationDetailsFixture } from '../setup/organization-details.fixture';
 import { faker } from '@faker-js/faker';
 import { startOrganizationE2e } from '../setup/organization-e2e';
+import { Logger } from '@nestjs/common';
 
 describe('organization registration HTTP contract', () => {
   let context: Awaited<ReturnType<typeof startOrganizationE2e>>;
@@ -26,6 +27,23 @@ describe('organization registration HTTP contract', () => {
       body: JSON.stringify(body),
     });
   }
+
+  it('correlates the response with the business event without logging registration data', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
+    try {
+      const response = await request('POST', '', { organization: details(), acceptedTerms: true });
+      const requestId = response.headers.get('x-request-id');
+      expect(response.status).toBe(201);
+      expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(log).toHaveBeenCalledWith({
+        event: 'registration_submitted',
+        message: 'Solicitação de cadastro recebida e pendente de conclusão.',
+        requestId,
+      });
+    } finally {
+      log.mockRestore();
+    }
+  });
 
   it('routes only the supported API version', async () => {
     const resource = '/organization-registrations';

@@ -8,7 +8,7 @@ export const registrationPoolProvider = {
     if (!process.env.DATABASE_URL) return null;
     const pool = new Pool({ connectionString: process.env.DATABASE_URL, allowExitOnIdle: true });
     const logger = new Logger('OrganizationsModule');
-    pool.on('error', () => logger.error({ event: 'registration_database_idle_connection_failed' }));
+    pool.on('error', () => logger.error({ event: 'registration_database_idle_connection_failed', message: 'Falha em conexão ociosa com o banco de dados.' }));
     return pool;
   },
 };

@@ -10,6 +10,7 @@ import { InvalidRegistration } from '../exceptions/invalid-registration';
 import { RegistrationError } from '../../domain/exceptions/registration-error';
 import { AccessOrganizationRegistrationUseCase } from './access-organization-registration.use-case';
 import type { ICorrectOrganizationRegistrationDetailsUseCase } from '../../domain/use-cases/correct-organization-registration-details.use-case';
+import { REGISTRATION_LOGGER, type RegistrationLogger } from '../ports/registration-logger.port';
 
 @Injectable()
 export class CorrectOrganizationRegistrationDetailsUseCase implements ICorrectOrganizationRegistrationDetailsUseCase {
@@ -17,10 +18,11 @@ export class CorrectOrganizationRegistrationDetailsUseCase implements ICorrectOr
     @Inject(REGISTRATION_REPOSITORY) private readonly repository: OrganizationRegistrationRepository,
     private readonly organizationDetailsMapper: OrganizationDetailsMapper,
     private readonly accessRegistration: AccessOrganizationRegistrationUseCase,
+    @Inject(REGISTRATION_LOGGER) private readonly logger: RegistrationLogger,
   ) {}
 
-  execute({ organizationId, input, authorization }: CorrectOrganizationRegistrationDetailsCommand) {
-    return this.accessRegistration.execute(organizationId, async (transaction, registration) => {
+  async execute({ organizationId, input, authorization }: CorrectOrganizationRegistrationDetailsCommand) {
+    const details = await this.accessRegistration.execute(organizationId, async (transaction, registration) => {
       if (!registration.hasPendingDetails()) {
         throw new RegistrationError('REGISTRATION_ALREADY_COMPLETED');
       }
@@ -38,5 +40,7 @@ export class CorrectOrganizationRegistrationDetailsUseCase implements ICorrectOr
         }
       }
     }, authorization);
+    this.logger.info({ event: 'registration_details_corrected', message: 'Dados da solicitação de cadastro corrigidos.' });
+    return details;
   }
 }

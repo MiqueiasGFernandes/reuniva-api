@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { requestContext } from '../../../observability';
 import { REGISTRATION_POOL } from './registration-pool.token';
 import type { Pool, PoolClient, QueryResult } from 'pg';
 import type { OrganizationRegistrationRepository } from '../application/ports/organization-registration.repository';
@@ -22,6 +23,7 @@ export class PgRegistrationTransaction implements RegistrationTransaction {
 
 @Injectable()
 export class PgOrganizationRegistrationRepository implements OrganizationRegistrationRepository {
+  private readonly logger = new Logger(PgOrganizationRegistrationRepository.name);
   constructor(
     @Inject(REGISTRATION_POOL) private readonly pool: Pool | null,
     private readonly registrationMapper: PgOrganizationRegistrationMapper,
@@ -29,6 +31,7 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
 
   async transaction<T>(work: (transaction: RegistrationTransaction) => Promise<T>): Promise<T> {
     if (!this.pool) throw new Error('Registration database unavailable');
+    const startedAt = performance.now();
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
@@ -45,6 +48,8 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
       }
       client.release();
       throw error;
+    } finally {
+      this.logger.debug({ event: 'registration_database_transaction', message: 'Transação de cadastro no PostgreSQL encerrada.', durationMs: performance.now() - startedAt, requestId: requestContext.getStore() ?? null });
     }
   }
 
