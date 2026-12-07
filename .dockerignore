@@ -6,3 +6,7 @@
 !src/
 !src/**/
 !src/**/*.ts
+!database/
+!database/migrate.cjs
+!database/migrations/
+!database/migrations/001_create_organization_registrations.sql
