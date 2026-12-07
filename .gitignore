@@ -1,2 +1,8 @@
 .codegraph
 __pycache__
+node_modules
+dist
+coverage
+build
+.env*
+*.log

@@ -1,0 +1,16 @@
+services:
+  database:
+    image: postgres:19.0
+    environment:
+      POSTGRES_USER: org001
+      POSTGRES_DB: org001
+      POSTGRES_PASSWORD: org001-test
+    ports:
+      - "127.0.0.1::5432"
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "org001", "-d", "org001", "-h", "127.0.0.1"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
