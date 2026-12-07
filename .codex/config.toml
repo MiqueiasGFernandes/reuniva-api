@@ -1,0 +1,3 @@
+[mcp_servers.codegraph]
+command = "./.codegraph/codegraph-server"
+args = ["--mcp", "--graph-only", "--profile", "core", "--workspace", "."]

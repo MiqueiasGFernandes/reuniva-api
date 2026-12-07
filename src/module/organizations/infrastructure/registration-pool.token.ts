@@ -1,0 +1,1 @@
+export const REGISTRATION_POOL = Symbol('REGISTRATION_POOL');

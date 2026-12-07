@@ -1,0 +1,10 @@
+import type { RegistrationTransaction } from './registration-transaction';
+
+export const REGISTRATION_IDENTITY = Symbol('REGISTRATION_IDENTITY');
+
+export interface IRegistrationIdentityPort {
+  authenticate(accessToken?: string): Promise<string | null>;
+
+  // Lock and reread the account before locking and rereading any registration.
+  lockAccountAndCheckIfActive(transaction: RegistrationTransaction, accountId: string): Promise<boolean>;
+}
