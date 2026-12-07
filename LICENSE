@@ -1,0 +1,58 @@
+# Proprietary License — Reuniva API
+
+All rights reserved.
+
+## 1. Scope and ownership
+
+This notice applies to the source code, compiled code, documentation, configuration
+files, tests, models, and other original materials of the Reuniva API project made
+available in this repository, to the extent that they are protected by intellectual
+property rights held by their respective owners. These materials are referred to
+below as the “Materials”.
+
+All rights in the Materials remain with their respective owners. This notice does
+not transfer ownership, title, or any other rights in the Materials.
+
+## 2. Reservation of rights
+
+Access to the repository or receipt of a copy of the Materials does not, by itself,
+constitute a license or authorization to use them. Subject to rights provided by
+law and authorizations expressly granted by the relevant rights holder, prior
+express authorization is required for activities including:
+
+- using, running, installing, or hosting the Materials;
+- reproducing, storing, adapting, translating, or modifying the Materials;
+- distributing, publishing, transmitting, making available, or sublicensing the Materials;
+- creating or exploiting derivative works based on the Materials;
+- selling, renting, or offering the Materials or functionality based on them as a
+  product or service; and
+- removing or altering authorship, ownership, or license notices in the Materials.
+
+No permission is granted implicitly by this notice. Failure to exercise a right
+does not constitute a waiver of that right.
+
+## 3. Specific authorizations
+
+The relevant rights holder may grant permissions in writing, including through a
+contract or another applicable instrument. The terms of that authorization define
+its scope, purpose, duration, and any conditions. This notice does not alter
+obligations or rights granted under a specific agreement applicable between the parties.
+
+## 4. Third-party components
+
+Dependencies, libraries, fonts, and other third-party components may be subject to
+their own licenses and notices. This notice does not replace or restrict the rights
+granted by those licenses. Use and distribution of such components must comply with
+their respective terms and applicable law.
+
+## 5. Trademarks and identification
+
+This notice does not grant permission to use names, trademarks, logos, or other
+distinctive signs of the project or third parties, except as permitted by law or
+expressly authorized by the respective rights holder.
+
+## 6. Applicable law and contact
+
+Rights and limitations under applicable law remain preserved, including those that
+cannot be waived by this notice. Requests for authorization should be directed to
+the person responsible for the project or the relevant rights holder.
