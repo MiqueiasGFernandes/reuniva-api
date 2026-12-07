@@ -2,6 +2,5 @@ databases:
   - name: reuniva-db
     databaseName: reuniva
     region: virginia
-    plan: 0.1c-256mb
-    diskSizeGB: 1
+    plan: free
     ipAllowList: []
