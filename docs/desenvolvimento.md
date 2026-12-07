@@ -1,0 +1,16 @@
+# Desenvolvimento e validação
+
+Use a versão do Node.js indicada em `.nvmrc`. Instale as dependências com `npm ci`.
+
+- `npm run build`: compila a aplicação.
+- `npm run test:unit`: executa os testes unitários.
+- `npm run test:integration`: executa os testes de integração.
+- `npm run test:e2e`: executa a suíte configurada em `tests/jest-e2e.json`.
+
+Os testes que acessam PostgreSQL usam o banco descartável de `compose.test.yml`.
+Inicie-o com `docker compose -f compose.test.yml up -d --wait` e encerre-o com
+`docker compose -f compose.test.yml down` após a validação. Consulte o setup dos testes
+para os requisitos de cada suíte; a porta publicada é atribuída pelo Docker.
+
+A funcionalidade selecionada pelo Spec Kit está em `.specify/feature.json`. Sua
+especificação, plano, tarefas e instruções de validação ficam no diretório indicado.
