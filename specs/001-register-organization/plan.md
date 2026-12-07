@@ -53,7 +53,11 @@ src/
         └── infrastructure/
 
 database/migrations/
-test/
+tests/
+├── e2e/
+├── integration/
+├── setup/
+└── unit/
 compose.test.yml
 ~~~
 

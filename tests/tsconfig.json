@@ -7,5 +7,5 @@
     "isolatedModules": true,
     "types": ["node", "jest"]
   },
-  "include": ["**/*.ts", "../tests/unit/**/*.spec.ts", "../teste/e2e/**/*.e2e-spec.ts"]
+  "include": ["**/*.ts"]
 }

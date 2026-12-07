@@ -1,4 +1,0 @@
-{
-  "extends": "../../test/tsconfig.json",
-  "include": ["**/*.e2e-spec.ts"]
-}

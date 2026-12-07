@@ -1,10 +1,10 @@
-import { createOrganizationDetailsFixture } from './setup/organization-details.fixture';
+import { createOrganizationDetailsFixture } from '../setup/organization-details.fixture';
 import { faker } from '@faker-js/faker';
 import { CompleteOrganizationRegistrationUseCase } from '@organizations/application/use-cases/complete-organization-registration.use-case';
 import { CloseRequestingAccountUseCase } from '@organizations/application/use-cases/close-requesting-account.use-case';
 import { ExpireOverdueRegistrationRequestsUseCase } from '@organizations/application/use-cases/expire-overdue-registration-requests.use-case';
 import { PgRegistrationTransaction } from '@organizations/infrastructure/pg-organization-registration.repository';
-import { startOrganizationE2e } from './setup/organization-e2e';
+import { startOrganizationE2e } from '../setup/organization-e2e';
 
 describe('registration lifecycle', () => {
   let context: Awaited<ReturnType<typeof startOrganizationE2e>>;

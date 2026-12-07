@@ -1,11 +1,11 @@
 {
   "rootDir": "..",
   "testEnvironment": "node",
-  "testMatch": ["<rootDir>/teste/e2e/**/*.e2e-spec.ts"],
+  "testMatch": ["<rootDir>/tests/e2e/**/*.e2e-spec.ts"],
   "moduleNameMapper": {
     "^@organizations/(.*)$": "<rootDir>/src/module/organizations/$1"
   },
   "transform": {
-    "^.+\\.ts$": ["ts-jest", { "tsconfig": "<rootDir>/test/tsconfig.json" }]
+    "^.+\\.ts$": ["ts-jest", { "tsconfig": "<rootDir>/tests/tsconfig.json" }]
   }
 }

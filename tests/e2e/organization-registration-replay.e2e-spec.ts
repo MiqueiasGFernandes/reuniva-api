@@ -1,6 +1,6 @@
-import { createOrganizationDetailsFixture } from '../../test/setup/organization-details.fixture';
+import { createOrganizationDetailsFixture } from '../setup/organization-details.fixture';
 import { faker } from '@faker-js/faker';
-import { startOrganizationE2e } from '../../test/setup/organization-e2e';
+import { startOrganizationE2e } from '../setup/organization-e2e';
 
 describe('registration retry after a lost response', () => {
   let context: Awaited<ReturnType<typeof startOrganizationE2e>>;

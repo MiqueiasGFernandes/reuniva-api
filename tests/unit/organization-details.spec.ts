@@ -1,4 +1,4 @@
-import { createOrganizationDetailsFixture } from '../../test/setup/organization-details.fixture';
+import { createOrganizationDetailsFixture } from '../setup/organization-details.fixture';
 import { OrganizationDetails } from '../../src/module/organizations/domain/value-objects/organization-details';
 
 describe('OrganizationDetails', () => {

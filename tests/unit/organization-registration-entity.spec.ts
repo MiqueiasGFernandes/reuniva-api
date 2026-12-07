@@ -1,4 +1,4 @@
-import { createOrganizationDetailsFixture } from '../../test/setup/organization-details.fixture';
+import { createOrganizationDetailsFixture } from '../setup/organization-details.fixture';
 import { faker } from '@faker-js/faker';
 import { OrganizationRegistrationEntity, RegistrationState, RegistrationCompletionStatus } from '../../src/module/organizations/domain/entities/organization-registration.entity';
 import { OrganizationDetails } from '../../src/module/organizations/domain/value-objects/organization-details';
