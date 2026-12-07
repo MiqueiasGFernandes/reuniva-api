@@ -12,6 +12,7 @@ Uma igreja que chega ao Reuniva precisa de uma identificação própria para que
 - Q: Que comprovação o Reuniva deve exigir para que uma pessoa autenticada possa cadastrar uma igreja em nome dela? → A: A pessoa declara que está autorizada a representar a igreja marcando um checkbox de aceite dos termos.
 - Q: Quando a organização é considerada cadastrada? → A: Quando possui identificação própria, rol vazio e primeiro administrador designado. Se a designação for interrompida, o cadastro fica pendente.
 - Q: Como cadastrar sede e congregações no piloto? → A: A congregação tem cadastro próprio quando administra seu rol e decide quem pode acessá-lo. Nos demais casos, integra a organização da sede.
+- Q: Onde o Reuniva decide se uma congregação usa a organização da sede? → A: A ORG-001 identifica a organização pelos cinco dados cadastrais. Classificação, vínculo e encaminhamento entre congregação e sede ficam fora desta entrega.
 - Q: O nome da organização precisa ser exclusivo? → A: Não. Organizações distintas podem usar o mesmo nome.
 - Q: Quais campos da organização são obrigatórios? → A: Nome, município, UF, e-mail e telefone da organização. São coletados para identificar a organização e possibilitar contato.
 - Q: O que o Reuniva deve fazer quando dois pedidos independentes de cadastro informam o mesmo nome, município, UF, e-mail e telefone da igreja? → A: Permitir a conclusão do segundo pedido com identificação própria, sem revelar o cadastro anterior nem conceder acesso a ele.
@@ -24,7 +25,7 @@ Uma igreja que chega ao Reuniva precisa de uma identificação própria para que
 
 ## User Scenarios & Testing
 
-Usar dados sintéticos. A e B representam organizações distintas nos ensaios. Uma congregação constitui uma organização própria quando administra seu rol e decide quem pode acessá-lo.
+Usar dados sintéticos. A e B representam organizações distintas nos ensaios.
 
 ### User Story 1 - Concluir o primeiro cadastro
 
@@ -49,8 +50,6 @@ Quem concluiu um pedido e perdeu a resposta precisa poder repeti-lo com seguran�
 2. **Dados coincidentes.** Dado um segundo pedido independente com o mesmo nome, município, UF, e-mail e telefone de A, quando as demais condições são satisfeitas, o pedido conclui o cadastro de B com identificação própria e rol vazio. A pessoa sem vínculo autorizado com A não recebe confirmação da existência de A nem acesso a seu rol, contagem, contatos de responsáveis ou poderes administrativos em A.
 3. **Ação administrativa global.** Se o fluxo utilizar tal ação, uma pessoa sem autorização explícita tem a tentativa recusada sem efetivar a mudança. Ao executar a ação autorizada, é possível identificar responsável, ação e momento sem registrar conteúdo pessoal sensível.
 
-4. **Congregação autônoma.** Quando uma congregação mantém seu rol e decide quem pode acessá-lo, recebe cadastro próprio. Uma pessoa autorizada somente na sede não consegue consultar o rol da congregação.
-5. **Congregação integrada à sede.** Quando a congregação mantém as fichas, mas a sede decide quem pode acessá-las, a congregação integra a organização da sede. Nesse caso, a quantidade de organizações cadastradas permanece a mesma.
 
 ### Edge Cases
 
@@ -68,7 +67,6 @@ Uma resposta perdida depois da conclusão tem resultado definido na história 2.
 
 - **FR-006.** O representante da igreja deve estar autenticado para iniciar e concluir o cadastro pelo Reuniva sem aprovação manual da equipe, declarando que está autorizado a representá-la por meio de um checkbox de aceite dos termos (história 1).
 
-- **FR-007.** A congregação tem cadastro próprio quando administra seu rol e decide quem pode acessá-lo. Na ausência de qualquer uma dessas condições, integra a organização da sede (história 3).
 
 - **FR-008.** Após a aceitação dos dados e a identificação da organização, somente a pessoa solicitante autenticada na mesma conta pode consultar os dados cadastrais que enviou, ver a etapa pendente e retomar o pedido com a identificação original, até o vencimento. A retomada não concede permissões organizacionais. Uma tentativa por outra conta deve preservar o sigilo sobre o pedido (história 1).
 

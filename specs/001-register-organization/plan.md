@@ -6,7 +6,7 @@
 
 ## Summary
 
-A pessoa representante autenticada envia os dados da igreja e declara que está autorizada a representá-la. O módulo `organizations` atribui uma identificação e mantém a solicitação pendente por até 30 dias. A designação autorizada pela ORG-002 conclui o cadastro. O reenvio é isolado por conta, e o vencimento deixa apenas o marcador necessário para reconhecer repetições.
+A pessoa representante autenticada envia os dados da igreja e declara que está autorizada a representá-la. O módulo `organizations` identifica a organização pelos dados cadastrais e mantém a solicitação pendente por até 30 dias. A classificação e o vínculo entre congregação e sede ficam fora da ORG-001. A designação autorizada pela ORG-002 conclui o cadastro. O reenvio é isolado por conta, e o vencimento deixa apenas o marcador necessário para reconhecer repetições.
 
 ## Technical Context
 
@@ -65,5 +65,21 @@ A correção pelo titular usa `PUT /api/v1/organization-registrations/{organizat
 
 - **Domínio.** O agregado controla os estados do cadastro, o prazo e a transição por designação. O caso de uso determina o escopo a partir da identidade autenticada. O módulo Nest faz a composição dos adapters de HTTP, relógio e persistência.
 - **API.** `POST /api/v1/organization-registrations` recebe a declaração e devolve a referência pendente. `GET /api/v1/organization-registrations/{organizationId}` permite consultar e retomar o cadastro em sua etapa. A ORG-002 coordena a conclusão por uma interface interna após verificar a autorização de designação.
-- **Persistência.** O PostgreSQL arbitra reenvios concorrentes por conta e chave. Correção, conclusão, vencimento e exclusão serializam alterações na mesma linha. Envio, correção e conclusão verificam a conta ativa sob bloqueio antes de bloquear o pedido. O relógio é consultado após obter os bloqueios aplicáveis. O script de modelagem é executável em uma base vazia. As migrations da implementação serão extraídas do modelo aprovado.
+- **Persistência.** O PostgreSQL arbitra reenvios concorrentes por conta e chave. Correção, conclusão, vencimento e exclusão serializam alterações na mesma linha. Envio, correção e conclusão verificam a conta ativa sob bloqueio com `lockAccountAndCheckIfActive` antes de bloquear o pedido. O relógio é consultado após obter os bloqueios aplicáveis. O script de modelagem é executável em uma base vazia. As migrations da implementação serão extraídas do modelo aprovado.
 - **Validação.** O Jest executa o Nest com HTTP real por porta efêmera e banco isolado. Faker cria dados sintéticos. Uma substituição na fronteira de IAM e ORG-002 permite observar a ORG-001 em isolamento, e a jornada integrada usa os adapters reais quando as dependências existirem.
+
+Na camada de aplicação, cada operação de cadastro fica em `use-cases/` e implementa uma interface correspondente em `domain/use-cases/`, com um único método `execute`. Os contratos de transferência de dados ficam em `dtos/`. Os contratos transacionais, do repositório e dos casos de uso que expõem a transação ficam em `application/ports/`. Os DTOs de resposta declaram os campos e os validadores de `class-validator`. A entidade de cadastro define os dados públicos por estado e calcula o prazo na identificação. O repositório recebe a entidade para inserção, e o mapper do adapter PostgreSQL traduz entre a entidade e os dados persistidos.
+
+Os dados cadastrais são representados por `OrganizationDetails`, um objeto de valor imutável do domínio. Os casos de uso de envio e correção recebem comandos tipados com os dados de entrada. O controller valida o formato e os campos aceitos com o `ValidationPipe` do Nest no `@Body` antes de chamar o caso de uso. Um filtro global na apresentação traduz exceções para respostas HTTP, e um interceptor valida os DTOs de resposta do cadastro. Erros de formato são informados antes das falhas de regras do domínio. O mapper retorna o resultado da criação do objeto de valor, e cada caso de uso traduz as falhas de validação. A validação do corpo antecede a checagem de acesso e de estado na correção. A persistência reconstitui os valores gravados, e a assinatura de idempotência conserva a serialização dos dados normalizados.
+
+Consulta e correção delegam o acesso ao pedido a `AccessOrganizationRegistrationUseCase`. A operação específica de cada caso de uso roda dentro da transação que verifica a conta solicitante e o prazo.
+
+Os nomes em inglês expressam as ações da solicitação de cadastro: enviar (submit), consultar (view), corrigir os dados (correct details), concluir (complete), expirar solicitações vencidas (expire overdue requests) e encerrar a conta solicitante (close the requesting account).
+
+Os casos de uso podem depender de `@nestjs/common` para declarar `@Injectable()` e receber portas por `@Inject(token)`. O módulo associa cada token ao provider. A exceção cobre a injeção de dependências na camada de aplicação. O domínio continua independente do NestJS.
+
+A conclusão do cadastro sinaliza recusas com exceções de cadastro. Quando o prazo vence durante a operação, a transação registra o vencimento antes de o caso de uso lançar a exceção.
+
+Em `src/module/organizations/application/use-cases/complete-organization-registration.use-case.ts`, trate os resultados da conclusão com classes que implementam a interface `RegistrationCompletionStrategy`. A seleção da estratégia deve cobrir todos os resultados tipados, incluindo o sucesso explícito, e preservar o momento em que cada exceção é lançada em relação à transação.
+O método público `execute` declara retorno `Promise<boolean>`.
+O módulo de organizações compõe as estratégias e injeta o mapa de resultados no construtor do caso de uso. A estratégia de vencimento recebe a porta do repositório pelo construtor.

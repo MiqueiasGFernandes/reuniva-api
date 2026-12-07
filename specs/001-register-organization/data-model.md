@@ -37,4 +37,3 @@ stateDiagram-v2
 - O primeiro administrador só é confirmado pela ORG-002. A designação e o registro de conclusão precisam compartilhar uma fronteira de consistência. Retomar ou repetir o pedido não concede autoridade administrativa.
 - Um pedido tem uma chave no escopo da conta autenticada. Reenvio igual preserva a identificação. Pedidos independentes podem ter todos os dados cadastrais iguais.
 - Uma solicitação pendente pode ser concluída até o instante imediatamente anterior ao vencimento. A designação processada a partir desse instante não conclui o pedido.
-- Uma congregação recebe cadastro próprio quando administra seu rol e decide quem pode acessá-lo. A avaliação da unidade organizacional integra a declaração do representante.
