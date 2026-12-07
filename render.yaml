@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: reuniva-web-api
+    runtime: docker
+    region: virginia
+    plan: free
+    branch: infra/render-database-link
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: reuniva-db-q0s6
+          property: connectionString
