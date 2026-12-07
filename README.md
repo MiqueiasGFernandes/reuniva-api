@@ -58,6 +58,17 @@ Sem `DATABASE_URL`, a aplicação inicia sem persistência. Mesmo com o banco co
 
 `LOG_LEVEL` aceita `fatal`, `error`, `warn`, `log`, `debug` ou `verbose` e usa `log` por padrão. Cada resposta recebe `X-Request-Id` para correlação.
 
+## Container de produção
+
+```sh
+docker build -t reuniva-api:prod .
+docker run --rm -p 127.0.0.1:3000:3000 --env-file /caminho/para/env-de-producao reuniva-api:prod
+```
+
+Forneça `DATABASE_URL` e as chaves HMAC no ambiente do container. Aplique a
+migration indicada acima no PostgreSQL antes de iniciar a API. Se usar um
+`PORT` diferente de `3000`, ajuste também a porta interna no mapeamento.
+
 ## Testes
 
 ```sh
