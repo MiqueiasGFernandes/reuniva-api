@@ -1,5 +1,5 @@
 export const EMAIL_GATEWAY = Symbol('EMAIL_GATEWAY');
 
-export interface EmailGateway {
+export interface IEmailGatewayPort {
   send(message: { to: string; subject: string; text: string }): Promise<void>;
 }

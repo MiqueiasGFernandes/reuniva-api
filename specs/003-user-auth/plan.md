@@ -18,15 +18,15 @@ Criar identidade gerenciada pelo Reuniva com e-mail e senha e recuperação de c
 | API | REST `/api/v1`, contratos OpenAPI 3.1. |
 | Testes | Jest com E2E HTTP e PostgreSQL isolado, mais integração e unidade quando pertinentes. |
 | Escopo | Conta e-mail/senha, sessão e recuperação; autorização por vínculo e permissão atual. |
-| Dependências | Reutilizar `IRegistrationIdentityPort` da ORG-001. As portas atuais de cadastro não fornecem consulta de vínculo e permissão para recursos da igreja. A entrega de US1 e US2 requer essa integração real. |
-| Desempenho e escala | Sem metas quantitativas definidas na spec. Definir a política de limitação de tentativas com a operação antes de liberar login e recuperação. |
+| Dependências | Reutilizar `IRegistrationIdentityPort` da ORG-001. As portas atuais de cadastro não fornecem consulta de vínculo e permissão para recursos da igreja. A entrega do login pode avançar isoladamente, mas o acesso protegido e a conclusão de US1/US2 dependem de recurso real, consulta de vínculo e permissão. A auditoria confirmou que esses contratos ainda não existem no módulo organizations. |
+| Desempenho e escala | Sem metas quantitativas definidas na spec. Aplicar a limitação por endereço de origem definida em FR-014. Limite, janela, resposta ao bloqueio e armazenamento compartilhado ainda dependem de decisão operacional antes de implementar T018 e T024. |
 
 ## Constitution Check
 
 | Princípio | Aplicação | Revisão pós-design |
 |---|---|---|
 | Clean Architecture e DDD | Domínio de identidade isolado, casos de uso e adapters Nest/PostgreSQL. Vínculos e permissões pertencem aos contextos organizacionais. | Aprovado no desenho. |
-| Segurança e privacidade | Hash seguro de senha, respostas uniformes, validação no servidor, autorização deny-by-default por operação e isolamento de tenant. Segredos não aparecem nos logs. | Expiração e revogação especificadas. Aprovação operacional pendente para proteção contra abuso. |
+| Segurança e privacidade | Hash seguro de senha, respostas uniformes, validação no servidor, autorização deny-by-default por operação e isolamento de tenant. Segredos não aparecem nos logs. | Expiração e revogação especificadas. T018 e T024 aguardam política operacional de rate limit. Hash precisa de calibração antes de produção. |
 | Integridade | E-mail único normalizado, recuperação temporária de uso único e transições de encerramento coordenadas com ORG-001. | Aprovado no desenho. |
 | TDD e testes | Cobrir sucessos, credenciais inválidas, ausência e revogação de vínculo, ficha isolada e integração com cadastro. | Aprovado no desenho. |
 
@@ -64,9 +64,9 @@ O encerramento de conta deve continuar coordenado com a ORG-001 pela porta já e
 
 ## Sequência e aceite
 
-1. Confirmar a disponibilidade das integrações organizacionais identificadas na [pesquisa](research.md). A validação de uma jornada depende do adaptador real correspondente.
+1. Implementar conta e autenticação sem conceder acesso organizacional. T014 e os E2E de autorização ficam bloqueados até existir consulta real de vínculo e permissão e uma rota de recurso protegido. T018 e T024 dependem da definição operacional registrada em [research.md](research.md).
 2. Entregar US1 e US2 com testes E2E escritos antes dos comportamentos. Seguir uma sessão da entrada até a rota de um recurso real. Verificar acesso autorizado em A, falta de permissão mesmo com vínculo ativo, isolamento de B e recusa na primeira operação após revogação. Uma ficha isolada também deve falhar na tentativa de login.
 3. Entregar US3 com E2E para entrega e respostas uniformes, substituição do link, ambos os limites de tempo, invalidação global no reset e logout individual. Usar relógio controlado e duas sessões da mesma conta.
 4. Na validação da implementação, confrontar FR-001 a FR-013 e SC-001 a SC-004 com o [contrato](contracts/openapi.yaml) e o [roteiro de validação](quickstart.md). O aceite exige os gates constitucionais aplicáveis, inclusive validação de migration, contrato e isolamento por HTTP.
 
-**Revisão pós-design.** O roteiro cobre as jornadas críticas por HTTP. O repositório ainda carece da consulta protegida com vínculos e permissões reais e do adaptador de e-mail. A validação do envio em produção acompanha a futura implementação do adaptador.
+**Revisão pós-design.** O roteiro cobre as jornadas críticas por HTTP. A auditoria confirmou ausência de recurso de igreja e de contratos de consulta de vínculo e permissão. O teste de autorização real e a conclusão de US1/US2 ficam bloqueados até esses elementos existirem. O rate limit aguarda parâmetros operacionais. O adaptador concreto de e-mail permanece fora desta etapa.

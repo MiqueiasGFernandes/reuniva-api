@@ -1,0 +1,13 @@
+import type { RegistrationTransaction } from '../../../organizations/application/ports/registration-transaction';
+import type { AccountEntity } from '../../domain/entities/account.entity';
+
+export const IDENTITY_ACCOUNT_REPOSITORY = Symbol('IDENTITY_ACCOUNT_REPOSITORY');
+
+export interface IIdentityAccountRepositoryPort {
+  createSession(accountId: string, accessToken: string, createdAt: number): Promise<void>;
+  findActiveAccountIdBySessionToken(accessToken: string): Promise<string | null>;
+  findById(id: string): Promise<AccountEntity | null>;
+  findByEmail(email: string): Promise<AccountEntity | null>;
+  save(account: AccountEntity): Promise<void>;
+  lockAccountAndCheckIfActive(transaction: RegistrationTransaction, accountId: string): Promise<boolean>;
+}

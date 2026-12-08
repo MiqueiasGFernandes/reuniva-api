@@ -1,5 +1,10 @@
 <!--
 Sync Impact Report
+Versão: 2.0.0 → 2.1.0 (MINOR, contratos de Use Cases, ports, exceções RFC 9457, datas e validação contínua de testes).
+Princípios ajustados: Clean Architecture, Clean Code, Testing Strategy, API and Contract Design e Dependency Management.
+Ratificação geral: pendente.
+
+Sync Impact Report
 Versão: 1.1.0 → 2.0.0 (MAJOR, mudança da estratégia obrigatória de testes).
 Princípios ajustados: Testing Strategy, Continuous Integration and Quality Gates e Definition of Done.
 Regra adicionada: formulário e sequência de esclarecimento no AI-First Development.
@@ -99,6 +104,8 @@ Todas as especificações, decisões arquiteturais, implementações, refatoraç
 - O domínio MUST permanecer independente de frameworks, bancos de dados, protocolos de comunicação e serviços externos.
 - Regras de negócio MUST NOT ser implementadas em controllers, handlers, middlewares ou repositories.
 - Casos de uso MUST representar operações da aplicação e coordenar a execução das regras de domínio.
+- Cada implementação de Use Case MUST implementar uma interface correspondente localizada em `domain/use-cases/`; a implementação MUST permanecer em `application/use-cases/`.
+- Casos de uso MUST acessar persistência e capacidades externas por ports, sem consultar diretamente pools, drivers ou clientes de infraestrutura.
 - Integrações externas MUST ser encapsuladas por contratos e adapters.
 - Implementações concretas de infraestrutura MUST NOT ser instanciadas diretamente pelo domínio ou pelos casos de uso.
 - A injeção de dependências MUST ser utilizada para desacoplar componentes.
@@ -144,6 +151,7 @@ Abstrações sem benefício concreto MUST NOT ser introduzidas apenas para satis
 - Boolean flags que alterem substancialmente a responsabilidade de uma função SHOULD ser evitadas.
 - Condicionais excessivamente aninhadas SHOULD ser substituídas por estruturas mais legíveis.
 - Comentários SHOULD explicar motivações e decisões, não repetir o comportamento evidente do código.
+- Nomes de interfaces MUST começar com `I`. Interfaces de ports MUST terminar com `Port`. Nomes de arquivo MUST NOT receber o prefixo `I` por causa da interface que exportam.
 - Código morto, imports não utilizados e implementações obsoletas MUST ser removidos.
 - Exceções MUST NOT ser silenciosamente ignoradas.
 - O código MUST priorizar legibilidade sobre soluções excessivamente engenhosas.
@@ -219,6 +227,8 @@ Testes unitários MAY cobrir comportamentos técnicos isolados quando úteis.
 - Testes MUST NOT depender de sua ordem de execução.
 - Testes MUST NOT utilizar dados pessoais reais.
 - Testes MUST NOT depender de serviços ou bancos de produção.
+- Testes aplicáveis MUST ser executados após cada alteração de código. Falhas MUST ser corrigidas na causa e as suítes executadas novamente até passarem; problemas não resolvidos MUST impedir que a alteração seja declarada concluída.
+- Testes MUST NOT ser pulados, desabilitados ou ter expectativas enfraquecidas para ocultar falhas. Mocks MUST respeitar os contratos reais para evitar falsos positivos.
 
 ### X. Test Quality and Coverage
 
@@ -228,6 +238,7 @@ Testes unitários MAY cobrir comportamentos técnicos isolados quando úteis.
 - Cenários positivos, negativos, casos de fronteira e condições excepcionais MUST ser considerados.
 - Regras críticas de negócio MUST possuir testes explícitos.
 - Testes instáveis MUST ser corrigidos e não simplesmente ignorados.
+- Testes condicionais que resultem em `skip`, `only` ou equivalentes MUST NOT ser usados para contornar pré-requisitos; prepare o ambiente documentado ou reporte um bloqueio ambiental real.
 - Cobertura global de linhas SHOULD ser igual ou superior a 80%.
 - Cobertura de linhas das regras críticas de domínio SHOULD ser igual ou superior a 90%.
 - Cobertura numérica MUST NOT ser considerada evidência suficiente de qualidade.
@@ -308,6 +319,7 @@ Qualquer violação de isolamento entre tenants MUST ser tratada como incidente 
 - Alterações destrutivas MUST possuir estratégia de recuperação.
 - Valores monetários MUST NOT utilizar tipos de ponto flutuante binário.
 - Instantes de tempo MUST ser armazenados de maneira inequívoca, preferencialmente em UTC.
+- Luxon MUST ser a biblioteca padrão de datas e horários dentro do adapter de tempo. Domínio e aplicação MUST acessar o tempo por um port e MUST NOT importar Luxon nem manipular objetos `Date`; instantes internos MUST usar epoch em milissegundos. Conversões para `Date` ou ISO MUST ocorrer somente em adapters de entrada e saída.
 - Operações críticas sujeitas à concorrência MUST possuir mecanismos de controle de consistência.
 - Backups e procedimentos de restauração MUST ser periodicamente validados.
 
@@ -318,6 +330,8 @@ Qualquer violação de isolamento entre tenants MUST ser tratada como incidente 
 - DTOs MUST delimitar dados de entrada e saída.
 - APIs HTTP MUST respeitar a semântica dos métodos e status codes.
 - Respostas de erro MUST seguir um formato padronizado.
+- Respostas de erros customizados MUST seguir Problem Details da RFC 9457 em `application/problem+json`. Exceções customizadas MUST fornecer `type`, `title`, `status` e `detail`; o filtro global MUST acrescentar o `instance` da requisição e usar o mesmo valor de `status` na resposta HTTP.
+- Casos de uso MUST lançar exceções de domínio para falhas de negócio; controllers MUST NOT traduzir essas exceções em respostas HTTP. O filtro global MUST serializar os metadados fornecidos pela exceção.
 - Stack traces e detalhes internos MUST NOT ser expostos aos consumidores.
 - Alterações incompatíveis em contratos públicos MUST possuir estratégia de versionamento ou migração.
 - Operações sobre grandes coleções MUST possuir mecanismos de paginação ou processamento limitado.
@@ -430,6 +444,8 @@ Falhas em verificações obrigatórias MUST bloquear a integração.
 ### XXIV. Dependency Management
 
 - Dependências externas MUST possuir propósito claramente definido.
+- Use Cases de identidade MUST NOT importar bibliotecas de infraestrutura para gerar IDs ou tokens, ou calcular hashes de credenciais e tokens. Essas capacidades MUST ser expostas por ports e implementadas por adapters; hashes de tokens persistidos MUST permanecer na fronteira de persistência.
+- A interface de geração de identificadores MUST permitir declarar o tipo genérico de retorno na chamada, restrito a identificadores string.
 - Bibliotecas SHOULD possuir manutenção ativa e histórico adequado de segurança.
 - Versões MUST ser gerenciadas de maneira reproduzível.
 - Licenças MUST ser compatíveis com a utilização comercial do SaaS.
@@ -505,7 +521,7 @@ O versionamento MUST seguir Semantic Versioning:
 A conformidade MUST ser revisada no planejamento técnico (XXI) e na conclusão da funcionalidade
 (Definition of Done), considerando as exceções aprovadas.
 
-**Version:** 2.0.0
+**Version:** 2.1.0
 
 **Status:** Proposed
 
@@ -515,4 +531,4 @@ A conformidade MUST ser revisada no planejamento técnico (XXI) e na conclusão 
 
 **Ratified:** TODO(RATIFICATION_DATE): registrar a data da aprovação.
 
-**Last Amended:** 2026-12-04
+**Last Amended:** 2026-12-08

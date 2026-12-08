@@ -24,6 +24,7 @@
 - Q: Uma pessoa com conta válida, mas sem vínculo ativo com nenhuma igreja, pode iniciar uma sessão no Reuniva? → A: Pode iniciar sessão, mas não acessar recursos de uma igreja sem vínculo e permissão.
 - Q: Uma sessão deve continuar válida por quanto tempo após a pessoa entrar na conta? → A: Expirar 24 horas após a entrada.
 - Q: A pessoa deve poder encerrar sua sessão antes de ela expirar? → A: Sim, a sessão atual pode ser encerrada imediatamente.
+- Q: Como limitar tentativas excessivas de autenticação e recuperação? → A: Aplicar limitação temporária por endereço de origem, sem revelar se o e-mail existe.
 
 ## User Scenarios & Testing
 
@@ -98,6 +99,7 @@ Uma pessoa com conta existente recupera seu acesso por e-mail e pode encerrar su
 - **FR-012**: A sessão MUST expirar 24 horas após a entrada e exigir nova autenticação após a expiração.
 
 - **FR-013**: A pessoa autenticada MUST poder encerrar imediatamente sua sessão atual; operações posteriores com essa sessão MUST ser recusadas.
+- **FR-014**: O sistema MUST limitar temporariamente tentativas nos endpoints de autenticação e recuperação por endereço de origem, mantendo respostas de recuperação uniformes para e-mails existentes e inexistentes.
 
 ### Key Entities
 
