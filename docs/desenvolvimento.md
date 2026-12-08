@@ -16,5 +16,9 @@ Inicie-o com `docker compose -f docker-compose.yml up -d --wait` e encerre-o com
 `docker compose -f docker-compose.yml down` após a validação. Consulte o setup dos testes
 para os requisitos de cada suíte; a porta publicada é atribuída pelo Docker.
 
+## Fluxo de feature e merge em `main`
+
+Crie cada alteração em uma branch `feature/<nome>` baseada em `main` e abra um pull request para `main`. Escritas diretas em `main` são bloqueadas. O GitHub só libera o merge quando `merge-gate` valida o prefixo da branch e passa por `npm run build` e `npm test` com PostgreSQL descartável. Atualize a branch com `main` antes de fazer merge; a proteção da branch exige que os checks sejam da versão atualizada.
+
 A funcionalidade selecionada pelo Spec Kit está em `.specify/feature.json`. Sua
 especificação, plano, tarefas e instruções de validação ficam no diretório indicado.
