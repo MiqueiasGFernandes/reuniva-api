@@ -1,0 +1,33 @@
+name: Feature branch merge gate
+
+on:
+  push:
+    branches: ['feature/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge-gate:
+    name: merge-gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+      - run: docker compose -f docker-compose.yml up -d --wait
+      - run: npm test
+
+      - name: Stop test database
+        if: always()
+        run: docker compose -f docker-compose.yml down
