@@ -13,7 +13,7 @@ import {
 } from '../ports/registration-designation.port';
 import {
   REGISTRATION_CLOCK,
-  type RegistrationClock,
+  type IClockPort,
 } from '../ports/registration-clock.port';
 import { RegistrationError } from '../../domain/exceptions/registration-error';
 import type { RegistrationTransaction } from '../ports/registration-transaction';
@@ -31,7 +31,7 @@ export class CompleteOrganizationRegistrationUseCase implements ICompleteOrganiz
     @Inject(REGISTRATION_REPOSITORY) private readonly repository: OrganizationRegistrationRepository,
     @Inject(REGISTRATION_IDENTITY) private readonly identity: IRegistrationIdentityPort,
     @Inject(REGISTRATION_DESIGNATION) private readonly designation: RegistrationDesignation,
-    @Inject(REGISTRATION_CLOCK) private readonly clock: RegistrationClock,
+    @Inject(REGISTRATION_CLOCK) private readonly clock: IClockPort,
     @Inject(REGISTRATION_COMPLETION_STRATEGIES)
     private readonly completionStrategies: RegistrationCompletionStrategies,
     @Inject(REGISTRATION_LOGGER) private readonly logger: RegistrationLogger,

@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { OrganizationDetailsMapper } from './application/mappers/organization-details.mapper';
 import { REGISTRATION_REPOSITORY } from './application/ports/organization-registration.repository';
 import { AccessOrganizationRegistrationUseCase } from './application/use-cases/access-organization-registration.use-case';
-import { AuthenticateRegistrationAccountUseCase } from './application/use-cases/authenticate-registration-account.use-case';
 import { CloseRequestingAccountUseCase } from './application/use-cases/close-requesting-account.use-case';
 import { CompleteOrganizationRegistrationUseCase } from './application/use-cases/complete-organization-registration.use-case';
 import { CorrectOrganizationRegistrationDetailsUseCase } from './application/use-cases/correct-organization-registration-details.use-case';
@@ -17,13 +16,21 @@ import { ViewOrganizationRegistrationRequestUseCase } from './application/use-ca
 import { PgOrganizationRegistrationMapper } from './infrastructure/mappers/pg-organization-registration.mapper';
 import { PgOrganizationRegistrationRepository } from './infrastructure/pg-organization-registration.repository';
 import { registrationClockProvider } from './infrastructure/providers/registration-clock.provider';
-import {
-  unavailableRegistrationDesignationProvider,
-  unavailableRegistrationIdentityProvider,
-} from './infrastructure/providers/registration-integration.providers';
+import { unavailableRegistrationDesignationProvider } from './infrastructure/providers/registration-integration.providers';
 import { registrationMacKeysProvider } from './infrastructure/providers/registration-mac-keys.provider';
 import { registrationPoolProvider } from './infrastructure/providers/registration-pool.provider';
 import { registrationLoggerProvider } from './infrastructure/providers/registration-logger.provider';
+import { registrationIdentityProvider } from '../identity/infrastructure/registration-identity.provider';
+import { PgIdentityAccountRepository } from '../identity/infrastructure/pg-identity-account.repository';
+import { IDENTITY_ACCOUNT_REPOSITORY } from '../identity/application/ports/identity-account.repository';
+import { CreateSessionUseCase } from '../identity/application/use-cases/create-session.use-case';
+import { passwordHasherProvider, passwordVerifierProvider } from '../identity/infrastructure/providers/scrypt-password.provider';
+import { CreateAccountUseCase } from '../identity/application/use-cases/create-account.use-case';
+import { IDENTIFIER_PORT } from '../identity/application/ports/identifier.port';
+import { UuidIdentifierAdapter } from '../identity/infrastructure/providers/uuid-identifier.adapter';
+import { ACCESS_TOKEN_PORT } from '../identity/application/ports/access-token.port';
+import { CryptoAccessTokenAdapter } from '../identity/infrastructure/providers/crypto-access-token.adapter';
+import { IdentitySessionController } from '../identity/presentation/identity-session.controller';
 import { RegistrationExpirationRunner } from './infrastructure/registration-expiration.runner';
 import { OrganizationRegistrationController } from './presentation/organization-registration.controller';
 
@@ -33,10 +40,17 @@ import { OrganizationRegistrationController } from './presentation/organization-
     CloseRequestingAccountUseCase,
     ExpireOverdueRegistrationRequestsUseCase,
   ],
-  controllers: [OrganizationRegistrationController],
+  controllers: [OrganizationRegistrationController, IdentitySessionController],
   providers: [
     unavailableRegistrationDesignationProvider,
-    unavailableRegistrationIdentityProvider,
+    registrationIdentityProvider,
+    { provide: IDENTITY_ACCOUNT_REPOSITORY, useClass: PgIdentityAccountRepository },
+    { provide: IDENTIFIER_PORT, useClass: UuidIdentifierAdapter },
+    { provide: ACCESS_TOKEN_PORT, useClass: CryptoAccessTokenAdapter },
+    CreateSessionUseCase,
+    passwordVerifierProvider,
+    passwordHasherProvider,
+    CreateAccountUseCase,
     registrationClockProvider,
     registrationPoolProvider,
     registrationLoggerProvider,
@@ -48,7 +62,6 @@ import { OrganizationRegistrationController } from './presentation/organization-
       useClass: PgOrganizationRegistrationRepository,
     },
     SubmitOrganizationRegistrationRequestUseCase,
-    AuthenticateRegistrationAccountUseCase,
     AccessOrganizationRegistrationUseCase,
     ViewOrganizationRegistrationRequestUseCase,
     CorrectOrganizationRegistrationDetailsUseCase,

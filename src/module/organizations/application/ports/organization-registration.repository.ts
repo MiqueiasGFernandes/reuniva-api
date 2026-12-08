@@ -30,8 +30,8 @@ export interface OrganizationRegistrationRepository {
     details: OrganizationDetails,
   ): Promise<OrganizationRegistrationEntity>;
   expire(transaction: RegistrationTransaction, registration: OrganizationRegistrationEntity): Promise<void>;
-  complete(transaction: RegistrationTransaction, registration: OrganizationRegistrationEntity, now: Date): Promise<void>;
+  complete(transaction: RegistrationTransaction, registration: OrganizationRegistrationEntity, now: number): Promise<void>;
   discardAccount(transaction: RegistrationTransaction, accountId: string): Promise<void>;
-  due(now: Date): AsyncIterable<Pick<OrganizationRegistrationEntity, 'accountId' | 'idempotencyKey'>>;
-  nextExpiry(after: Date): Promise<Date | null>;
+  due(now: number): AsyncIterable<Pick<OrganizationRegistrationEntity, 'accountId' | 'idempotencyKey'>>;
+  nextExpiry(after: number): Promise<number | null>;
 }

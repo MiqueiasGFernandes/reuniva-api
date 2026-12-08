@@ -18,8 +18,8 @@ export enum RegistrationCompletionStatus {
 type ActiveRegistration = {
   state: RegistrationState.Pending | RegistrationState.Completed;
   organizationId: string;
-  identifiedAt: Date;
-  expiresAt: Date;
+  identifiedAt: number;
+  expiresAt: number;
   organization: OrganizationDetails;
   originalRequestMac: Buffer;
   originalRequestMacKeyVersion: number;
@@ -41,7 +41,7 @@ export class OrganizationRegistrationEntity {
     return new OrganizationRegistrationEntity(accountId, idempotencyKey, {
       ...identification,
       state: RegistrationState.Pending,
-      expiresAt: new Date(identification.identifiedAt.getTime() + registrationLifetimeMs),
+      expiresAt: identification.identifiedAt + registrationLifetimeMs,
     });
   }
 
@@ -53,22 +53,22 @@ export class OrganizationRegistrationEntity {
     return this.data.state !== RegistrationState.Expired;
   }
 
-  isDueForExpirationAt(now: Date): boolean {
+  isDueForExpirationAt(now: number): boolean {
     return this.expirationDelayAt(now) !== null;
   }
 
-  expirationDelayAt(now: Date): number | null {
+  expirationDelayAt(now: number): number | null {
     if (this.data.state !== RegistrationState.Pending) return null;
-    const delay = now.getTime() - this.data.expiresAt.getTime();
-    return now.getTime() >= this.data.expiresAt.getTime() ? delay : null;
+    const delay = now - this.data.expiresAt;
+    return now >= this.data.expiresAt ? delay : null;
   }
 
-  completionStatusAt(now: Date): RegistrationCompletionStatus.Eligible | RegistrationState.Completed | RegistrationState.Expired | RegistrationCompletionStatus.DeadlineReached {
+  completionStatusAt(now: number): RegistrationCompletionStatus.Eligible | RegistrationState.Completed | RegistrationState.Expired | RegistrationCompletionStatus.DeadlineReached {
     if (this.data.state !== RegistrationState.Pending) return this.data.state;
     return this.isDueForExpirationAt(now) ? RegistrationCompletionStatus.DeadlineReached : RegistrationCompletionStatus.Eligible;
   }
 
-  completionAfterDesignation(now: Date, firstAdministratorWasDesignated: boolean) {
+  completionAfterDesignation(now: number, firstAdministratorWasDesignated: boolean) {
     const status = this.completionStatusAt(now);
     if (status !== RegistrationCompletionStatus.Eligible) return status;
     return firstAdministratorWasDesignated ? RegistrationCompletionStatus.Approved : RegistrationCompletionStatus.DesignationRejected;

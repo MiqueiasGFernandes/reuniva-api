@@ -35,6 +35,7 @@ export class RegistrationResponseInterceptor implements NestInterceptor {
         map(result => {
           const dto = Object.assign(new responseTypes[result.state](), result);
           if (dto.state === RegistrationState.Pending) {
+            dto.expiresAt = new Date(dto.expiresAt as unknown as number);
             dto.organization = Object.assign(new OrganizationDetailsDto(), dto.organization);
           }
           if (validateSync(dto, { whitelist: true, forbidNonWhitelisted: true }).length) {

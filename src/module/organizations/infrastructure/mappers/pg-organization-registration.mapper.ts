@@ -31,8 +31,8 @@ export class PgOrganizationRegistrationMapper {
       row.state === RegistrationState.Expired ? { state: RegistrationState.Expired } : {
         state: row.state,
         organizationId: row.organization_id,
-        identifiedAt: row.identified_at,
-        expiresAt: row.expires_at,
+        identifiedAt: row.identified_at.getTime(),
+        expiresAt: row.expires_at.getTime(),
         originalRequestMac: row.original_request_mac,
         originalRequestMacKeyVersion: row.original_request_mac_key_version,
         organization: OrganizationDetails.restore({
@@ -53,8 +53,8 @@ export class PgOrganizationRegistrationMapper {
       accountId,
       idempotencyKey,
       data.organizationId,
-      data.identifiedAt,
-      data.expiresAt,
+      new Date(data.identifiedAt),
+      new Date(data.expiresAt),
       data.originalRequestMac,
       data.originalRequestMacKeyVersion,
       data.organization.name,

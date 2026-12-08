@@ -8,18 +8,11 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { HttpServer } from '@nestjs/common';
-import { InvalidRegistration } from '../../module/organizations/application/exceptions/invalid-registration';
-import { RegistrationError } from '../../module/organizations/domain/exceptions/registration-error';
+import { ProblemError, type ProblemErrorDetails } from '../../domain/exceptions/problem-error';
 import { requestContext } from '../../observability';
 
-const registrationErrors: Record<RegistrationError['code'], [HttpStatus, string]> = {
-  UNAUTHORIZED: [HttpStatus.UNAUTHORIZED, 'Authentication is required'],
-  REGISTRATION_NOT_FOUND: [HttpStatus.NOT_FOUND, 'Registration unavailable'],
-  REGISTRATION_EXPIRED: [HttpStatus.CONFLICT, 'Registration expired'],
-  REGISTRATION_ALREADY_COMPLETED: [HttpStatus.CONFLICT, 'Registration already completed'],
-  DESIGNATION_REJECTED: [HttpStatus.FORBIDDEN, 'Designation rejected'],
-  IDEMPOTENCY_CONFLICT: [HttpStatus.CONFLICT, 'Idempotency key is in use'],
-};
+const statusTitle = (status: HttpStatus) => HttpStatus[status].replaceAll('_', ' ')
+  .toLowerCase().replace(/\b\w/g, character => character.toUpperCase());
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
@@ -29,30 +22,71 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
   catch(error: Error, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse();
-    if (error instanceof InvalidRegistration) {
-      this.adapter.reply(response, {
-        code: 'VALIDATION_ERROR', message: error.message, fields: error.fields,
-      }, HttpStatus.BAD_REQUEST);
-      return;
-    }
-    if (error instanceof RegistrationError) {
-      const [status, message] = registrationErrors[error.code];
-      this.adapter.reply(response, { code: error.code, message }, status);
+    const request = host.switchToHttp().getRequest<{ url?: string }>();
+    const instance = request.url ?? '/';
+    if (error instanceof ProblemError) {
+      this.replyProblem(response, instance, {
+        type: error.type,
+        title: error.title,
+        status: error.status,
+        detail: error.message,
+        extensions: error.extensions,
+      });
       return;
     }
     if (error instanceof BadRequestException) {
-      this.adapter.reply(response, {
-        code: 'VALIDATION_ERROR', message: 'Invalid request', fields: [],
-      }, HttpStatus.BAD_REQUEST);
+      this.replyProblem(response, instance, {
+        type: 'urn:reuniva:problems:validation-error',
+        title: 'Invalid request',
+        status: HttpStatus.BAD_REQUEST,
+        detail: 'Invalid request',
+        extensions: { code: 'VALIDATION_ERROR', fields: [] },
+      });
       return;
     }
     if (error instanceof HttpException) {
-      this.adapter.reply(response, error.getResponse(), error.getStatus());
+      const status = error.getStatus() as HttpStatus;
+      const body = error.getResponse();
+      const details = typeof body === 'object' && body !== null ? body as Record<string, unknown> : {};
+      const code = typeof details.code === 'string' ? details.code : `HTTP_${status}`;
+      const detail = typeof details.message === 'string' ? details.message
+        : typeof body === 'string' ? body : statusTitle(status);
+      const extensions = {
+        ...(typeof details.code === 'string' && { code: details.code }),
+        ...(Array.isArray(details.fields) && { fields: details.fields }),
+      };
+      this.replyProblem(response, instance, {
+        type: `urn:reuniva:problems:${code.toLowerCase().replaceAll('_', '-')}`,
+        title: statusTitle(status),
+        status,
+        detail,
+        extensions,
+      });
       return;
     }
     this.logger.error({ event: 'registration_request_failed', message: 'Falha inesperada no processamento da requisição.', requestId: requestContext.getStore() ?? null });
+    this.replyProblem(response, instance, {
+      type: 'urn:reuniva:problems:internal-error',
+      title: statusTitle(HttpStatus.INTERNAL_SERVER_ERROR),
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      detail: 'Registration unavailable',
+      extensions: { code: 'INTERNAL_ERROR' },
+    });
+  }
+
+  private replyProblem(
+    response: unknown,
+    instance: string,
+    { type, title, status, detail, extensions = {} }: ProblemErrorDetails,
+  ): void {
+    this.adapter.setHeader(response, 'Content-Type', 'application/problem+json');
     this.adapter.reply(response, {
-      code: 'INTERNAL_ERROR', message: 'Registration unavailable',
-    }, HttpStatus.INTERNAL_SERVER_ERROR);
+      type,
+      title,
+      status,
+      detail,
+      instance,
+      ...extensions,
+    }, status as HttpStatus);
   }
 }

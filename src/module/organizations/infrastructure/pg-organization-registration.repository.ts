@@ -1,7 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { requestContext } from '../../../observability';
 import { REGISTRATION_POOL } from './registration-pool.token';
-import type { Pool, PoolClient, QueryResult } from 'pg';
+import type { Pool, QueryResult } from 'pg';
+import { PgTransaction } from './pg-transaction';
 import type { OrganizationRegistrationRepository } from '../application/ports/organization-registration.repository';
 import type { RegistrationTransaction } from '../application/ports/registration-transaction';
 import type { OrganizationDetails } from '../domain/value-objects/organization-details';
@@ -11,15 +12,7 @@ import {
   type RegistrationRow,
 } from './mappers/pg-organization-registration.mapper';
 
-export class PgRegistrationTransaction implements RegistrationTransaction {
-  readonly transactionId = Symbol();
-  constructor(readonly client: PoolClient) {}
-
-  static clientFor(transaction: RegistrationTransaction): PoolClient {
-    if (!(transaction instanceof PgRegistrationTransaction)) throw new Error('Unknown registration transaction');
-    return transaction.client;
-  }
-}
+export { PgTransaction as PgRegistrationTransaction };
 
 @Injectable()
 export class PgOrganizationRegistrationRepository implements OrganizationRegistrationRepository {
@@ -35,7 +28,7 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
-      const result = await work(new PgRegistrationTransaction(client));
+      const result = await work(new PgTransaction(client));
       await client.query('COMMIT');
       client.release();
       return result;
@@ -57,7 +50,7 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
     transaction: RegistrationTransaction,
     work: () => Promise<true | Failure>,
   ): Promise<true | Failure> {
-    const client = PgRegistrationTransaction.clientFor(transaction);
+    const client = PgTransaction.clientFor(transaction);
     await client.query('SAVEPOINT registration_designation');
     const applied = await work();
     if (applied !== true) await client.query('ROLLBACK TO SAVEPOINT registration_designation');
@@ -66,7 +59,7 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
   }
 
   async findById(transaction: RegistrationTransaction, accountId: string, id: string) {
-    const result = await PgRegistrationTransaction.clientFor(transaction).query<RegistrationRow>(
+    const result = await PgTransaction.clientFor(transaction).query<RegistrationRow>(
       `SELECT * FROM organization_registrations
        WHERE requester_account_id = $1 AND organization_id = $2 FOR UPDATE`, [accountId, id],
     );
@@ -74,7 +67,7 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
   }
 
   async findByKey(transaction: RegistrationTransaction, accountId: string, key: string) {
-    const result = await PgRegistrationTransaction.clientFor(transaction).query<RegistrationRow>(
+    const result = await PgTransaction.clientFor(transaction).query<RegistrationRow>(
       `SELECT * FROM organization_registrations
        WHERE requester_account_id = $1 AND idempotency_key = $2 FOR UPDATE`, [accountId, key],
     );
@@ -85,7 +78,7 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
     transaction: RegistrationTransaction,
     registration: OrganizationRegistrationEntity,
   ) {
-    const result = await PgRegistrationTransaction.clientFor(transaction).query<RegistrationRow>(
+    const result = await PgTransaction.clientFor(transaction).query<RegistrationRow>(
       `INSERT INTO organization_registrations (
         requester_account_id, idempotency_key, organization_id, state, identified_at,
         expires_at, accepted_terms, original_request_mac, original_request_mac_key_version,
@@ -98,7 +91,7 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
   }
 
   async replace(transaction: RegistrationTransaction, row: OrganizationRegistrationEntity, details: OrganizationDetails) {
-    const result = await PgRegistrationTransaction.clientFor(transaction).query<RegistrationRow>(
+    const result = await PgTransaction.clientFor(transaction).query<RegistrationRow>(
       `UPDATE organization_registrations
        SET name = $3, municipality = $4, state_code = $5, email = $6, phone = $7
        WHERE requester_account_id = $1 AND idempotency_key = $2 RETURNING *`,
@@ -109,7 +102,7 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
   }
 
   async expire(transaction: RegistrationTransaction, row: OrganizationRegistrationEntity): Promise<void> {
-    await PgRegistrationTransaction.clientFor(transaction).query(
+    await PgTransaction.clientFor(transaction).query(
       `UPDATE organization_registrations SET state = 'expired',
        organization_id = NULL, identified_at = NULL, expires_at = NULL, completed_at = NULL,
        accepted_terms = NULL, original_request_mac = NULL, original_request_mac_key_version = NULL,
@@ -119,22 +112,22 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
     );
   }
 
-  async complete(transaction: RegistrationTransaction, row: OrganizationRegistrationEntity, now: Date): Promise<void> {
-    await PgRegistrationTransaction.clientFor(transaction).query(
+  async complete(transaction: RegistrationTransaction, row: OrganizationRegistrationEntity, now: number): Promise<void> {
+    await PgTransaction.clientFor(transaction).query(
       `UPDATE organization_registrations SET state = 'completed', completed_at = $3
        WHERE requester_account_id = $1 AND idempotency_key = $2`,
-      [row.accountId, row.idempotencyKey, now],
+      [row.accountId, row.idempotencyKey, new Date(now)],
     );
   }
 
   async discardAccount(transaction: RegistrationTransaction, accountId: string): Promise<void> {
-    await PgRegistrationTransaction.clientFor(transaction).query(
+    await PgTransaction.clientFor(transaction).query(
       "DELETE FROM organization_registrations WHERE requester_account_id = $1 AND state IN ('pending', 'expired')",
       [accountId],
     );
   }
 
-  async *due(now: Date) {
+  async *due(now: number) {
     if (!this.pool) throw new Error('Registration database unavailable');
     type Candidate = Pick<RegistrationRow, 'requester_account_id' | 'idempotency_key'> & { deadline: string };
     const batchSize = 100;
@@ -147,7 +140,7 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
          WHERE state = 'pending' AND expires_at <= $1
          ${after ? 'AND (expires_at, requester_account_id, idempotency_key) > ($3, $4, $5)' : ''}
          ORDER BY expires_at, requester_account_id, idempotency_key LIMIT $2`,
-        [now, batchSize, ...cursor],
+        [new Date(now), batchSize, ...cursor],
       );
       for (const candidate of result.rows) {
         yield { accountId: candidate.requester_account_id, idempotencyKey: candidate.idempotency_key };
@@ -156,12 +149,13 @@ export class PgOrganizationRegistrationRepository implements OrganizationRegistr
     } while (after);
   }
 
-  async nextExpiry(after: Date): Promise<Date | null> {
+  async nextExpiry(after: number): Promise<number | null> {
     if (!this.pool) throw new Error('Registration database unavailable');
     const result = await this.pool.query<{ deadline: Date | null }>(
       "SELECT min(expires_at) AS deadline FROM organization_registrations WHERE state = 'pending' AND expires_at > $1",
-      [after],
+      [new Date(after)],
     );
-    return result.rows[0].deadline;
+    const deadline = result.rows[0].deadline;
+    return deadline?.getTime() ?? null;
   }
 }

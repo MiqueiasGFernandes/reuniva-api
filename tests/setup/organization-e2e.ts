@@ -44,7 +44,7 @@ export async function startOrganizationE2e() {
     await pool.query(await readFile(
       'database/migrations/001_create_organization_registrations.sql', 'utf8',
     ));
-    const clock = { time: new Date('2026-12-04T12:00:00Z'), now() { return this.time; } };
+    const clock = { time: Date.parse('2026-12-04T12:00:00Z'), now() { return this.time; } };
     await pool.query('CREATE TABLE test_accounts (id text PRIMARY KEY, active boolean NOT NULL)');
     await pool.query("INSERT INTO test_accounts VALUES ('owner', true), ('other', true)");
     const controls = {

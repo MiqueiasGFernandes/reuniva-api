@@ -148,14 +148,19 @@ describe('organization registration HTTP contract', () => {
 
   it.each(['GET', 'PUT'])('returns the same %s response for malformed and unknown IDs', async method => {
     const body = method === 'PUT' ? details() : undefined;
-    const malformed = await request(method, '/not-a-uuid', body);
-    const missing = await request(method, `/${faker.string.uuid()}`, body);
+    const malformedId = 'not-a-uuid';
+    const unknownId = faker.string.uuid();
+    const malformed = await request(method, `/${malformedId}`, body);
+    const missing = await request(method, `/${unknownId}`, body);
 
     expect(malformed.status).toBe(404);
     expect(missing.status).toBe(404);
     const error = await malformed.json();
     expect(error).toMatchObject({ code: 'REGISTRATION_NOT_FOUND' });
-    expect(await missing.json()).toEqual(error);
+    const missingError = await missing.json();
+    expect(error.instance).toBe(`/api/v1/organization-registrations/${malformedId}`);
+    expect(missingError.instance).toBe(`/api/v1/organization-registrations/${unknownId}`);
+    expect({ ...missingError, instance: error.instance }).toEqual(error);
   });
 
   it('uses the validation error envelope for malformed JSON', async () => {
@@ -197,11 +202,16 @@ describe('organization registration HTTP contract', () => {
     const correction = details();
     for (const method of ['GET', 'PUT']) {
       const body = method === 'PUT' ? correction : undefined;
+      const unknownId = faker.string.uuid();
       const forbidden = await request(method, path, body, 'other');
-      const missing = await request(method, `/${faker.string.uuid()}`, body);
+      const missing = await request(method, `/${unknownId}`, body);
       expect(forbidden.status).toBe(404);
       expect(missing.status).toBe(404);
-      expect(await forbidden.json()).toEqual(await missing.json());
+      const forbiddenError = await forbidden.json();
+      const missingError = await missing.json();
+      expect(forbiddenError).toMatchObject({ type: missingError.type, title: missingError.title, status: missingError.status, detail: missingError.detail, code: missingError.code });
+      expect(forbiddenError.instance).toBe(`/api/v1/organization-registrations${path}`);
+      expect(missingError.instance).toBe(`/api/v1/organization-registrations/${unknownId}`);
     }
     const invalidCorrection = { ...correction, name: 123, stateCode: 'XX', extra: true };
     const invalid = await request('PUT', path, invalidCorrection);
@@ -211,10 +221,15 @@ describe('organization registration HTTP contract', () => {
       fields: expect.arrayContaining(['name', 'extra']),
     });
     const forbiddenInvalid = await request('PUT', path, invalidCorrection, 'other');
-    const missingInvalid = await request('PUT', `/${faker.string.uuid()}`, invalidCorrection);
+    const unknownInvalidId = faker.string.uuid();
+    const missingInvalid = await request('PUT', `/${unknownInvalidId}`, invalidCorrection);
     expect(forbiddenInvalid.status).toBe(400);
     expect(missingInvalid.status).toBe(400);
-    expect(await forbiddenInvalid.json()).toEqual(await missingInvalid.json());
+    const forbiddenInvalidError = await forbiddenInvalid.json();
+    const missingInvalidError = await missingInvalid.json();
+    expect(forbiddenInvalidError).toMatchObject({ type: missingInvalidError.type, title: missingInvalidError.title, status: missingInvalidError.status, detail: missingInvalidError.detail, code: missingInvalidError.code, fields: missingInvalidError.fields });
+    expect(forbiddenInvalidError.instance).toBe(`/api/v1/organization-registrations${path}`);
+    expect(missingInvalidError.instance).toBe(`/api/v1/organization-registrations/${unknownInvalidId}`);
     expect(await (await request('GET', path)).json()).toEqual(pending);
     const corrected = await request('PUT', path, correction);
     expect(corrected.status).toBe(200);

@@ -11,7 +11,7 @@ import {
 } from '../ports/registration-identity.port';
 import {
   REGISTRATION_CLOCK,
-  type RegistrationClock,
+  type IClockPort,
 } from '../ports/registration-clock.port';
 import {
   REGISTRATION_MAC_KEYS,
@@ -21,7 +21,6 @@ import { InvalidRegistration } from '../exceptions/invalid-registration';
 import { OrganizationDetailsMapper } from '../mappers/organization-details.mapper';
 import type { OrganizationDetails } from '../../domain/value-objects/organization-details';
 import { RegistrationIdempotencyKey } from '../../domain/value-objects/registration-idempotency-key';
-import { AuthenticateRegistrationAccountUseCase } from './authenticate-registration-account.use-case';
 import { RegistrationError } from '../../domain/exceptions/registration-error';
 import { OrganizationRegistrationEntity } from '../../domain/entities/organization-registration.entity';
 import type { RegistrationTransaction } from '../ports/registration-transaction';
@@ -50,15 +49,15 @@ export class SubmitOrganizationRegistrationRequestUseCase implements ISubmitOrga
   constructor(
     @Inject(REGISTRATION_REPOSITORY) private readonly repository: OrganizationRegistrationRepository,
     @Inject(REGISTRATION_IDENTITY) private readonly identity: IRegistrationIdentityPort,
-    private readonly authenticateAccount: AuthenticateRegistrationAccountUseCase,
-    @Inject(REGISTRATION_CLOCK) private readonly clock: RegistrationClock,
+    @Inject(REGISTRATION_CLOCK) private readonly clock: IClockPort,
     private readonly organizationDetailsMapper: OrganizationDetailsMapper,
     @Inject(REGISTRATION_MAC_KEYS) private readonly macKeys: RegistrationMacKeysDto,
     @Inject(REGISTRATION_LOGGER) private readonly logger: RegistrationLogger,
   ) {}
 
   async execute({ authorization, idempotencyKey, input }: SubmitOrganizationRegistrationCommand) {
-    const accountId = await this.authenticateAccount.execute(authorization);
+    const accountId = await this.identity.authenticate(authorization);
+    if (!accountId) throw new RegistrationError('UNAUTHORIZED');
     const registrationKey = RegistrationIdempotencyKey.create(idempotencyKey ?? null);
     if (!registrationKey) {
       throw new InvalidRegistration(['Idempotency-Key']);

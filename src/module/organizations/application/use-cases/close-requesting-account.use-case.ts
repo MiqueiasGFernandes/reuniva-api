@@ -8,7 +8,7 @@ import {
   type IRegistrationIdentityPort,
 } from '../ports/registration-identity.port';
 import type { RegistrationTransaction } from '../ports/registration-transaction';
-import type { ICloseRequestingAccountUseCase } from '../ports/close-requesting-account.use-case';
+import type { ICloseRequestingAccountUseCase } from '../../domain/use-cases/close-requesting-account.use-case';
 
 @Injectable()
 export class CloseRequestingAccountUseCase implements ICloseRequestingAccountUseCase {

@@ -9,7 +9,7 @@ import {
 } from '../ports/registration-identity.port';
 import {
   REGISTRATION_CLOCK,
-  type RegistrationClock,
+  type IClockPort,
 } from '../ports/registration-clock.port';
 import type { IExpireOverdueRegistrationRequestsUseCase } from '../../domain/use-cases/expire-overdue-registration-requests.use-case';
 
@@ -18,7 +18,7 @@ export class ExpireOverdueRegistrationRequestsUseCase implements IExpireOverdueR
   constructor(
     @Inject(REGISTRATION_REPOSITORY) private readonly repository: OrganizationRegistrationRepository,
     @Inject(REGISTRATION_IDENTITY) private readonly identity: IRegistrationIdentityPort,
-    @Inject(REGISTRATION_CLOCK) private readonly clock: RegistrationClock,
+    @Inject(REGISTRATION_CLOCK) private readonly clock: IClockPort,
   ) {}
 
   async execute() {
@@ -50,7 +50,7 @@ export class ExpireOverdueRegistrationRequestsUseCase implements IExpireOverdueR
     let nextDelayMs: number | null = null;
     if (nextExpiry) {
       const now = await this.clock.now();
-      nextDelayMs = nextExpiry.getTime() - now.getTime();
+      nextDelayMs = nextExpiry - now;
     }
     return { count: expiredCount, failed: failedCount, maxDelayMs, ...(nextDelayMs !== null && { nextDelayMs }) };
   }

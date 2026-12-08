@@ -32,7 +32,7 @@ describe('registration lifecycle', () => {
   it('discards the data at the exact deadline and rejects late designation', async () => {
     const registration = await create();
     const willBeDiscarded = await create();
-    context.clock.time = new Date(registration.expiresAt);
+    context.clock.time = Date.parse(registration.expiresAt);
     await expect(context.app.get(CompleteOrganizationRegistrationUseCase).execute('owner', registration.organizationId))
       .rejects.toMatchObject({ code: 'REGISTRATION_EXPIRED' });
     await expect(context.app.get(CompleteOrganizationRegistrationUseCase).execute('owner', registration.organizationId))
@@ -62,8 +62,8 @@ describe('registration lifecycle', () => {
 
   it('rolls back designation when the deadline passes during the operation', async () => {
     const registration = await create();
-    const deadline = new Date(registration.expiresAt);
-    context.clock.time = new Date(deadline.getTime() - 1);
+    const deadline = Date.parse(registration.expiresAt);
+    context.clock.time = deadline - 1;
     context.controls.onDesignation = async () => { context.clock.time = deadline; };
 
     await expect(context.app.get(CompleteOrganizationRegistrationUseCase).execute('owner', registration.organizationId))
@@ -75,7 +75,7 @@ describe('registration lifecycle', () => {
 
   it('discards other due requests when one account cannot be processed', async () => {
     await create();
-    context.clock.time = new Date(context.clock.time.getTime() + 1);
+    context.clock.time += 1;
     const other = await create('other');
     await context.pool.query(
       `INSERT INTO organization_registrations (
@@ -89,16 +89,16 @@ describe('registration lifecycle', () => {
       FROM organization_registrations CROSS JOIN generate_series(1, 100)
       WHERE organization_id = $1`, [other.organizationId],
     );
-    context.clock.time = new Date(new Date(other.expiresAt).getTime() + 1);
+    context.clock.time = Date.parse(other.expiresAt) + 1;
     const future = await create('other');
-    context.clock.time = new Date(other.expiresAt);
+    context.clock.time = Date.parse(other.expiresAt);
     context.controls.beforeAccountLock = accountId => {
       if (accountId === 'owner') throw new Error('Synthetic account lock failure');
     };
 
     expect(await context.app.get(ExpireOverdueRegistrationRequestsUseCase).execute()).toEqual({
       count: 101, failed: 1, maxDelayMs: 0,
-      nextDelayMs: new Date(future.expiresAt).getTime() - context.clock.time.getTime(),
+      nextDelayMs: Date.parse(future.expiresAt) - context.clock.time,
     });
     expect((await context.pool.query(
       `SELECT requester_account_id, state, count(*)::int AS count

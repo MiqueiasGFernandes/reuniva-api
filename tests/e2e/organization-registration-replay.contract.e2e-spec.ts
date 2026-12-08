@@ -20,7 +20,7 @@ describe('registration replay contract', () => {
     const created = await post();
     expect(created.status).toBe(201);
     const pending = await created.json();
-    const deadline = context.clock.time.getTime() + 720 * 60 * 60 * 1000;
+    const deadline = context.clock.time + 720 * 60 * 60 * 1000;
     expect(pending.expiresAt).toBe(new Date(deadline).toISOString());
     const corrected = { ...original, name: faker.company.name() };
     const put = await fetch(`${path}/${pending.organizationId}`, {
@@ -40,12 +40,12 @@ describe('registration replay contract', () => {
     expect((await independent.json()).organizationId).not.toBe(pending.organizationId);
     const registrationPath = `${path}/${pending.organizationId}`;
     const headers = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
-    context.clock.time = new Date(deadline - 1);
+    context.clock.time = deadline - 1;
     const beforeDeadline = await fetch(registrationPath, { headers });
     expect(beforeDeadline.status).toBe(200);
     expect(await beforeDeadline.json()).toEqual({ ...pending, organization: corrected });
 
-    context.clock.time = new Date(deadline);
+    context.clock.time = deadline;
     for (const method of ['GET', 'PUT']) {
       const response = await fetch(registrationPath, {
         method,

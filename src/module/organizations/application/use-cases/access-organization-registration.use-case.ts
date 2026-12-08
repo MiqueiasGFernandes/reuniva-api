@@ -5,11 +5,10 @@ import {
   REGISTRATION_REPOSITORY,
   type OrganizationRegistrationRepository,
 } from '../ports/organization-registration.repository';
-import type { IAccessOrganizationRegistrationUseCase } from '../ports/access-organization-registration.use-case';
-import { REGISTRATION_CLOCK, type RegistrationClock } from '../ports/registration-clock.port';
+import type { IAccessOrganizationRegistrationUseCase } from '../../domain/use-cases/access-organization-registration.use-case';
+import { REGISTRATION_CLOCK, type IClockPort } from '../ports/registration-clock.port';
 import { REGISTRATION_IDENTITY, type IRegistrationIdentityPort } from '../ports/registration-identity.port';
 import { uuidPattern } from '../../domain/constants/uuid-pattern';
-import { AuthenticateRegistrationAccountUseCase } from './authenticate-registration-account.use-case';
 import { RegistrationError } from '../../domain/exceptions/registration-error';
 
 @Injectable()
@@ -17,8 +16,7 @@ export class AccessOrganizationRegistrationUseCase implements IAccessOrganizatio
   constructor(
     @Inject(REGISTRATION_REPOSITORY) private readonly repository: OrganizationRegistrationRepository,
     @Inject(REGISTRATION_IDENTITY) private readonly identity: IRegistrationIdentityPort,
-    private readonly authenticateAccount: AuthenticateRegistrationAccountUseCase,
-    @Inject(REGISTRATION_CLOCK) private readonly clock: RegistrationClock,
+    @Inject(REGISTRATION_CLOCK) private readonly clock: IClockPort,
   ) {}
 
   async execute<T>(
@@ -26,7 +24,8 @@ export class AccessOrganizationRegistrationUseCase implements IAccessOrganizatio
     work: (transaction: RegistrationTransaction, registration: OrganizationRegistrationEntity) => Promise<T>,
     authorizationHeader?: string,
   ): Promise<T> {
-    const accountId = await this.authenticateAccount.execute(authorizationHeader);
+    const accountId = await this.identity.authenticate(authorizationHeader);
+    if (!accountId) throw new RegistrationError('UNAUTHORIZED');
     if (!uuidPattern.test(organizationId)) throw new RegistrationError('REGISTRATION_NOT_FOUND');
 
     const result = await this.repository.transaction(async transaction => {
