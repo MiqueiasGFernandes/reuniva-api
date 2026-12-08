@@ -58,7 +58,7 @@ tests/
 ├── integration/
 ├── setup/
 └── unit/
-compose.test.yml
+docker-compose.yml
 ~~~
 
 `@organizations/*` aponta para `src/module/organizations/*`. Adotar o mesmo padrão de alias `@<module>/*` para cada módulo criado. O Nest CLI resolve o alias no build e o Jest usa `moduleNameMapper` com o mesmo mapeamento. Validar build, inicialização compilada e execução E2E com o alias. A pasta `infrastructure` usa a grafia inglesa.

@@ -5,11 +5,11 @@ Após implementação, com Node.js 26.14.0 e Docker Compose, executar na raiz:
 ```sh
 npm ci
 npm run build
-docker compose -f compose.test.yml up -d --wait
+docker compose -f docker-compose.yml up -d --wait
 npm run test:e2e
 npm run test:integration
 npm run test:unit
-docker compose -f compose.test.yml down
+docker compose -f docker-compose.yml down
 ```
 
 Usar dados sintéticos, relógio controlado e PostgreSQL isolado. Começar com E2E falhando pelo comportamento esperado. Validar o [contrato](contracts/designation.md) e o [modelo](data-model.md).

@@ -17,10 +17,10 @@ import { PgRegistrationTransaction } from '@organizations/infrastructure/pg-orga
 import { AppModule } from '../../src/app.module';
 import { configureHttp } from '../../src/main';
 
-export async function startOrganizationE2e() {
+export async function startOrganizationE2e({ realIdentity = false }: { realIdentity?: boolean } = {}) {
   faker.seed(1001);
   const address = execFileSync('docker', [
-    'compose', '-f', 'compose.test.yml', 'port', 'database', '5432',
+    'compose', '-f', 'docker-compose.yml', 'port', 'database', '5432',
   ], { encoding: 'utf8' }).trim();
   const connectionString = `postgresql://org001:org001-test@${address}/org001`;
   const schema = `registration_${randomUUID().replaceAll('-', '')}`;
@@ -44,6 +44,7 @@ export async function startOrganizationE2e() {
     await pool.query(await readFile(
       'database/migrations/001_create_organization_registrations.sql', 'utf8',
     ));
+    await pool.query(await readFile('database/migrations/002_create_identity.sql', 'utf8'));
     const clock = { time: Date.parse('2026-12-04T12:00:00Z'), now() { return this.time; } };
     await pool.query('CREATE TABLE test_accounts (id text PRIMARY KEY, active boolean NOT NULL)');
     await pool.query("INSERT INTO test_accounts VALUES ('owner', true), ('other', true)");
@@ -78,15 +79,15 @@ export async function startOrganizationE2e() {
         return true;
       },
     };
-    const testing = await Test.createTestingModule({ imports: [AppModule] })
+    const testingModule = Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(REGISTRATION_POOL).useValue(pool)
       .overrideProvider(REGISTRATION_DESIGNATION).useValue(designation)
-      .overrideProvider(REGISTRATION_IDENTITY).useValue(identity)
       .overrideProvider(REGISTRATION_CLOCK).useValue(clock)
       .overrideProvider(REGISTRATION_MAC_KEYS).useValue({
         currentVersion: 1, keys: new Map([[1, Buffer.alloc(32, 1)]]),
-      })
-      .compile();
+      });
+    if (!realIdentity) testingModule.overrideProvider(REGISTRATION_IDENTITY).useValue(identity);
+    const testing = await testingModule.compile();
     app = testing.createNestApplication();
     configureHttp(app);
     await app.listen(0, '127.0.0.1');

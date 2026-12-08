@@ -73,10 +73,10 @@ migration indicada acima no PostgreSQL antes de iniciar a API. Se usar um
 
 ```sh
 npm run test:unit
-docker compose -f compose.test.yml up -d --wait
+docker compose -f docker-compose.yml up -d --wait
 npm run test:integration
 npm run test:e2e
-docker compose -f compose.test.yml down
+docker compose -f docker-compose.yml down
 ```
 
 O Compose fornece um PostgreSQL descartável para os testes. Consulte o [guia de desenvolvimento](docs/desenvolvimento.md) e a [validação da funcionalidade](specs/001-register-organization/quickstart.md) para mais detalhes.

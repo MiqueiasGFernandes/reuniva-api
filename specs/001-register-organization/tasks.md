@@ -5,7 +5,7 @@ Basear a implementação na [especificação](spec.md), no [plano](plan.md), na 
 ## Fase 1 — Preparação
 
 - [X] T001 Inicializar Node.js 26.14.0, TypeScript, NestJS 12.6.3, pg, Jest e Faker com versões travadas em `package.json` e `package-lock.json`. Expor os comandos de build e `test:e2e`.
-- [X] T002 [P] Configurar PostgreSQL 19.0 isolado e healthcheck em `compose.test.yml`.
+- [X] T002 [P] Configurar PostgreSQL 19.0 isolado e healthcheck em `docker-compose.yml`.
 - [X] T003 Configurar `@organizations/*` em `tsconfig.json`, o build no `nest-cli.json` e a resolução equivalente no `tests/jest-e2e.json`. Validar a compatibilidade de Faker com Jest e a resolução do alias no build.
 
 ## Fase 2 — Fundação

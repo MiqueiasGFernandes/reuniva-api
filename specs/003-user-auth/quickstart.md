@@ -6,14 +6,14 @@ Na raiz do repositório, use o Node.js de `.nvmrc`, npm e Docker Compose. O Comp
 
 ```sh
 npm ci
-docker compose -f compose.test.yml up -d --wait
+docker compose -f docker-compose.yml up -d --wait
 npm run build
 npm run test:unit
 npm run test:integration
 npm run test:e2e
 ```
 
-Ao terminar, inclusive em caso de falha, execute `docker compose -f compose.test.yml down`.
+Ao terminar, inclusive em caso de falha, execute `docker compose -f docker-compose.yml down`.
 
 ## Preparar as jornadas E2E
 

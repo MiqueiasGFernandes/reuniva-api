@@ -11,9 +11,9 @@ Cada requisição recebe um `X-Request-Id` gerado pelo servidor para correlaçã
 - `npm run test:integration`: executa os testes de integração.
 - `npm run test:e2e`: executa a suíte configurada em `tests/jest-e2e.json`.
 
-Os testes que acessam PostgreSQL usam o banco descartável de `compose.test.yml`.
-Inicie-o com `docker compose -f compose.test.yml up -d --wait` e encerre-o com
-`docker compose -f compose.test.yml down` após a validação. Consulte o setup dos testes
+Os testes que acessam PostgreSQL usam o banco descartável de `docker-compose.yml`.
+Inicie-o com `docker compose -f docker-compose.yml up -d --wait` e encerre-o com
+`docker compose -f docker-compose.yml down` após a validação. Consulte o setup dos testes
 para os requisitos de cada suíte; a porta publicada é atribuída pelo Docker.
 
 A funcionalidade selecionada pelo Spec Kit está em `.specify/feature.json`. Sua

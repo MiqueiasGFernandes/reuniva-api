@@ -1,4 +1,5 @@
 {
+  "jest.jestCommandLine": "npm test --",
   "js/ts.tsserver.watchOptions": {
     "watchFile": "useFsEvents",
     "watchDirectory": "useFsEvents",

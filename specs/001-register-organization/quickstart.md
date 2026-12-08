@@ -34,7 +34,7 @@ O resultado esperado é a criação da tabela `organization_registrations` e do 
 
 ## Validar a aplicação após a implementação
 
-Com Node.js 26 LTS e Docker Compose, executar `npm ci`, `npm run build` e `docker compose -f compose.test.yml up -d --wait`. O comando `npm run test:e2e` deve aplicar as migrations SQL na base isolada, inicializar o app Nest de testes e usar o [contrato público](contracts/openapi.yaml). Executar `npm run test:integration` para verificar os fluxos internos com PostgreSQL e `npm run test:unit` para as verificações isoladas. Encerrar o banco de teste com `docker compose -f compose.test.yml down`.
+Com Node.js 26 LTS e Docker Compose, executar `npm ci`, `npm run build` e `docker compose -f docker-compose.yml up -d --wait`. O comando `npm run test:e2e` deve aplicar as migrations SQL na base isolada, inicializar o app Nest de testes e usar o [contrato público](contracts/openapi.yaml). Executar `npm run test:integration` para verificar os fluxos internos com PostgreSQL e `npm run test:unit` para as verificações isoladas. Encerrar o banco de teste com `docker compose -f docker-compose.yml down`.
 
 | Aceite | Resultado esperado |
 |---|---|

@@ -7,7 +7,7 @@ import { AccountEntity } from '../../../src/module/identity/domain/entities/acco
 
 const databaseUrl = process.env.DATABASE_URL ?? (() => {
   const address = execFileSync('docker', [
-    'compose', '-f', 'compose.test.yml', 'port', 'database', '5432',
+    'compose', '-f', 'docker-compose.yml', 'port', 'database', '5432',
   ], { encoding: 'utf8' }).trim();
   return `postgresql://org001:org001-test@${address}/org001`;
 })();

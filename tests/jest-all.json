@@ -1,0 +1,40 @@
+{
+  "projects": [
+    {
+      "displayName": "unit",
+      "rootDir": ".",
+      "testEnvironment": "node",
+      "testMatch": ["<rootDir>/tests/unit/**/*.spec.ts"],
+      "moduleNameMapper": {
+        "^@organizations/(.*)$": "<rootDir>/src/module/organizations/$1"
+      },
+      "transform": {
+        "^.+\\.ts$": ["ts-jest", { "tsconfig": "<rootDir>/tests/tsconfig.json" }]
+      }
+    },
+    {
+      "displayName": "integration",
+      "rootDir": ".",
+      "testEnvironment": "node",
+      "testMatch": ["<rootDir>/tests/integration/**/*.integration-spec.ts"],
+      "moduleNameMapper": {
+        "^@organizations/(.*)$": "<rootDir>/src/module/organizations/$1"
+      },
+      "transform": {
+        "^.+\\.ts$": ["ts-jest", { "tsconfig": "<rootDir>/tests/tsconfig.json" }]
+      }
+    },
+    {
+      "displayName": "e2e",
+      "rootDir": ".",
+      "testEnvironment": "node",
+      "testMatch": ["<rootDir>/tests/e2e/**/*.e2e-spec.ts"],
+      "moduleNameMapper": {
+        "^@organizations/(.*)$": "<rootDir>/src/module/organizations/$1"
+      },
+      "transform": {
+        "^.+\\.ts$": ["ts-jest", { "tsconfig": "<rootDir>/tests/tsconfig.json" }]
+      }
+    }
+  ]
+}
