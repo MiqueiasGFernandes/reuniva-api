@@ -33,6 +33,15 @@ export class PgIdentityAccountRepository implements IIdentityAccountRepositoryPo
     return result.rows[0]?.account_id ?? null;
   }
 
+  async revokeSession(accessToken: string): Promise<void> {
+    if (!this.pool) throw new Error('Identity database unavailable');
+    const tokenHash = createHash('sha256').update(accessToken).digest();
+    await this.pool.query(
+      'UPDATE identity_sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL',
+      [tokenHash],
+    );
+  }
+
   async findById(id: string): Promise<AccountEntity | null> {
     if (!this.pool) throw new Error('Identity database unavailable');
     const result = await this.pool.query('SELECT * FROM identity_accounts WHERE id = $1', [id]);

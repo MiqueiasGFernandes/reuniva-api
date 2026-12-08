@@ -24,6 +24,7 @@ import { registrationIdentityProvider } from '../identity/infrastructure/registr
 import { PgIdentityAccountRepository } from '../identity/infrastructure/pg-identity-account.repository';
 import { IDENTITY_ACCOUNT_REPOSITORY } from '../identity/application/ports/identity-account.repository';
 import { CreateSessionUseCase } from '../identity/application/use-cases/create-session.use-case';
+import { CloseSessionUseCase } from '../identity/application/use-cases/close-session.use-case';
 import { passwordHasherProvider, passwordVerifierProvider } from '../identity/infrastructure/providers/scrypt-password.provider';
 import { CreateAccountUseCase } from '../identity/application/use-cases/create-account.use-case';
 import { IDENTIFIER_PORT } from '../identity/application/ports/identifier.port';
@@ -48,6 +49,7 @@ import { OrganizationRegistrationController } from './presentation/organization-
     { provide: IDENTIFIER_PORT, useClass: UuidIdentifierAdapter },
     { provide: ACCESS_TOKEN_PORT, useClass: CryptoAccessTokenAdapter },
     CreateSessionUseCase,
+    CloseSessionUseCase,
     passwordVerifierProvider,
     passwordHasherProvider,
     CreateAccountUseCase,

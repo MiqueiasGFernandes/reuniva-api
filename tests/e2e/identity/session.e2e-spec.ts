@@ -69,6 +69,32 @@ describe('identity session HTTP contract', () => {
     expect(expired.status).toBe(401);
   });
 
+  it('revokes only the current session and rejects its token on protected requests', async () => {
+    const login = await request({ email, password });
+    const { accessToken } = await login.json();
+    const response = await fetch(`${context.url}/api/v1/identity/sessions/current`, {
+      method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    expect(response.status).toBe(204);
+    const rejected = await fetch(`${context.url}/api/v1/organization-registrations/${randomUUID()}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    expect(rejected.status).toBe(401);
+  });
+
+  it('accepts repeated logout for a well-formed token without restoring its session', async () => {
+    const login = await request({ email, password });
+    const { accessToken } = await login.json();
+    const logout = () => fetch(`${context.url}/api/v1/identity/sessions/current`, {
+      method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    expect((await logout()).status).toBe(204);
+    expect((await logout()).status).toBe(204);
+    expect(await context.pool.query('SELECT revoked_at FROM identity_sessions WHERE token_hash = $1', [
+      createHash('sha256').update(accessToken).digest(),
+    ])).toMatchObject({ rows: [{ revoked_at: expect.any(Date) }] });
+  });
+
   it.each([undefined, 'Bearer invalid', 'Bearer A'.padEnd(50, 'A')])(
     'rejects a missing or invalid session on an authenticated HTTP operation (%p)', async authorization => {
       const response = await fetch(`${context.url}/api/v1/organization-registrations/${randomUUID()}`, {
