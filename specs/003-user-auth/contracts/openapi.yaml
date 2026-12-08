@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: Reuniva Identity API
+  version: 1.0.0
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+paths:
+  /identity/sessions:
+    post:
+      description: A conta ativa pode iniciar sessão sem vínculo. O token expira 24 horas após a entrada.
+      operationId: createSession
+      summary: Iniciar sessão com e-mail e senha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Credencial de sessão válida
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken]
+                properties:
+                  accessToken: { type: string }
+        '400': { description: Corpo inválido }
+        '401': { description: 'Credenciais inválidas, sem indicar qual campo falhou' }
+  /identity/sessions/current:
+    delete:
+      operationId: revokeCurrentSession
+      summary: Encerrar a sessão atual
+      security:
+        - bearerAuth: []
+      responses:
+        '204': { description: Sessão apresentada revogada imediatamente }
+        '401': { description: Sessão ausente ou inválida }
+  /identity/recovery-requests:
+    post:
+      description: Para conta existente, enviar ao e-mail associado um link de uso único válido por 30 minutos. Cada emissão invalida os links anteriores da conta.
+      operationId: requestAccountRecovery
+      summary: Solicitar recuperação de conta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '202': { description: Solicitação recebida sem confirmar se a conta existe }
+        '400': { description: Corpo inválido }
+  /identity/recovery-requests/complete:
+    post:
+      operationId: completeAccountRecovery
+      summary: Redefinir senha com credencial temporária de uso único
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, newPassword]
+              properties:
+                token: { type: string, minLength: 1 }
+                newPassword: { type: string, minLength: 1 }
+      responses:
+        '204': { description: Senha redefinida e todas as sessões anteriores invalidadas }
+        '400': { description: Solicitação inválida ou credencial expirada }
