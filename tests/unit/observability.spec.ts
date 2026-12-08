@@ -40,9 +40,16 @@ describe('observability', () => {
     }
   });
 
-  it.each(['log', 'debug', 'verbose', 'warn', 'error', 'fatal'] as const)(
-    'forwards the %s level and request context to Nest', level => {
-      const sink = jest.spyOn(Logger.prototype, level).mockImplementation(() => {});
+  it.each([
+    ['info', 'log'],
+    ['debug', 'debug'],
+    ['verbose', 'verbose'],
+    ['warn', 'warn'],
+    ['error', 'error'],
+    ['fatal', 'fatal'],
+  ] as const)(
+    'forwards the %s level and request context to Nest', (level, nestLevel) => {
+      const sink = jest.spyOn(Logger.prototype, nestLevel).mockImplementation(() => {});
       const entry = { event: 'synthetic_event', message: 'Mensagem sintética.' };
       try {
         requestContext.run('synthetic-request', () => registrationLoggerProvider.useValue[level](entry));

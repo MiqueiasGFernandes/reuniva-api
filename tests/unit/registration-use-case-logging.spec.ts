@@ -5,7 +5,7 @@ describe('registration use case logging', () => {
     const log = jest.fn();
     const repository = { transaction: jest.fn().mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('failure')) };
     const useCase = new CompleteOrganizationRegistrationUseCase(
-      repository as never, {} as never, {} as never, {} as never, {} as never, { log } as never,
+      repository as never, {} as never, {} as never, {} as never, {} as never, { info: log } as never,
     );
 
     await expect(useCase.execute('account', 'organization')).resolves.toBe(true);

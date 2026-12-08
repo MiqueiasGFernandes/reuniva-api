@@ -6,7 +6,7 @@ import { OrganizationDetails } from '../../src/module/organizations/domain/value
 it('identifies a pending registration with a deadline 720 hours later', () => {
   const details = OrganizationDetails.create(createOrganizationDetailsFixture());
   if (details.kind !== 'valid') throw new Error('Expected valid organization details');
-  const identifiedAt = new Date('2026-01-01T00:00:00Z');
+  const identifiedAt = Date.parse('2026-01-01T00:00:00Z');
 
   const registration = OrganizationRegistrationEntity.identify({
     accountId: faker.string.uuid(),
@@ -19,12 +19,16 @@ it('identifies a pending registration with a deadline 720 hours later', () => {
   });
 
   expect(registration.expirationDelayAt(identifiedAt)).toBeNull();
-  expect(registration.expirationDelayAt(new Date('2026-01-31T00:00:00Z'))).toBe(0);
+  expect(registration.expirationDelayAt(Date.parse('2026-01-31T00:00:00Z'))).toBe(0);
   expect(registration.completionStatusAt(identifiedAt)).toBe(RegistrationCompletionStatus.Eligible);
   expect(registration.data.state).toBe(RegistrationState.Pending);
   expect(registration.data).toMatchObject({
     state: 'pending',
     identifiedAt,
-    expiresAt: new Date('2026-01-31T00:00:00Z'),
+    expiresAt: Date.parse('2026-01-31T00:00:00Z'),
+  });
+  expect(registration.publicDetails()).toMatchObject({
+    state: RegistrationState.Pending,
+    expiresAt: Date.parse('2026-01-31T00:00:00Z'),
   });
 });
