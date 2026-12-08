@@ -97,15 +97,16 @@ describe('identity session HTTP contract', () => {
     expect(await response.json()).toMatchObject({ code: 'UNAUTHORIZED' });
   });
 
-  it('does not distinguish an unknown address from an incorrect password', async () => {
+  it('does not distinguish an unknown address, incorrect password, or closed account', async () => {
     const incorrectPassword = await request({ email, password: 'incorrect' });
     const unknownEmail = await request({ email: 'unknown@example.test', password });
-    expect(await incorrectPassword.json()).toEqual(await unknownEmail.json());
-  });
-
-  it('does not allow a closed account to start a session', async () => {
-    const response = await request({ email: 'closed@example.test', password });
-    expect(response.status).toBe(401);
-    expect(await response.json()).toMatchObject({ code: 'UNAUTHORIZED' });
+    const closedAccount = await request({ email: 'closed@example.test', password });
+    expect(incorrectPassword.status).toBe(401);
+    expect(unknownEmail.status).toBe(401);
+    expect(closedAccount.status).toBe(401);
+    const response = await incorrectPassword.json();
+    expect(response).toMatchObject({ code: 'UNAUTHORIZED' });
+    expect(await unknownEmail.json()).toEqual(response);
+    expect(await closedAccount.json()).toEqual(response);
   });
 });
