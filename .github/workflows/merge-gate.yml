@@ -6,9 +6,10 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
-  group: merge-gate-${{ github.event.pull_request.number }}
+  group: merge-gate-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,3 +32,11 @@ jobs:
       - name: Stop test database
         if: always()
         run: docker compose -f docker-compose.yml down
+
+      - name: Open pull request to main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh pr list --head "$GITHUB_REF_NAME" --base main --state open --json number --jq 'length')" -eq 0 ]; then
+            gh pr create --base main --head "$GITHUB_REF_NAME" --fill
+          fi
