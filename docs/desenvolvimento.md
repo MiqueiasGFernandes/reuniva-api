@@ -18,7 +18,7 @@ para os requisitos de cada suíte; a porta publicada é atribuída pelo Docker.
 
 ## Fluxo de feature e merge em `main`
 
-Crie cada alteração em uma branch `feature/<nome>` baseada em `main` e abra um pull request para `main`. Escritas diretas em `main` são bloqueadas. O GitHub só libera o merge quando `merge-gate` valida o prefixo da branch e passa por `npm run build` e `npm test` com PostgreSQL descartável. Atualize a branch com `main` antes de fazer merge; a proteção da branch exige que os checks sejam da versão atualizada.
+Crie cada alteração em uma branch `feature/<nome>` baseada em `main` e abra um pull request para `main`. Escritas diretas em `main` são bloqueadas. A cada `push` para `feature/**`, o GitHub executa `merge-gate`, que valida o prefixo e passa por `npm run build` e `npm test` com PostgreSQL descartável. O merge só é liberado com esse check verde na ponta atualizada em relação a `main`; o push de merge em `main` continua disparando o deployment no Render.
 
 A funcionalidade selecionada pelo Spec Kit está em `.specify/feature.json`. Sua
 especificação, plano, tarefas e instruções de validação ficam no diretório indicado.

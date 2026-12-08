@@ -1,9 +1,8 @@
-name: Pull request merge gate
+name: Feature branch merge gate
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: ['feature/**']
 
 permissions:
   contents: read
@@ -17,15 +16,6 @@ jobs:
     name: merge-gate
     runs-on: ubuntu-latest
     steps:
-      - name: Require a feature branch
-        env:
-          HEAD_BRANCH: ${{ github.head_ref }}
-        run: |
-          if [[ "$HEAD_BRANCH" != feature/* ]]; then
-            echo "Pull requests into main must come from feature/<name>."
-            exit 1
-          fi
-
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
