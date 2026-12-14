@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnModuleD
 import type { Pool } from 'pg';
 import { REGISTRATION_POOL } from '../../organizations/infrastructure/registration-pool.token';
 import { PgAccountInvitationRepository } from './pg-account-invitation.repository';
+import { PgAccountConfirmationRateLimiter } from './pg-account-confirmation-rate-limiter';
 
 @Injectable()
 export class AccountInvitationRetentionScheduler implements OnApplicationBootstrap, OnModuleDestroy {
@@ -12,6 +13,7 @@ export class AccountInvitationRetentionScheduler implements OnApplicationBootstr
   constructor(
     @Inject(REGISTRATION_POOL) private readonly pool: Pool | null,
     private readonly invitations: PgAccountInvitationRepository,
+    private readonly rateLimiter: PgAccountConfirmationRateLimiter,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -28,7 +30,10 @@ export class AccountInvitationRetentionScheduler implements OnApplicationBootstr
 
   private async sweep(): Promise<void> {
     if (this.running) return;
-    this.running = this.invitations.deletePastRetention().catch(() => {
+    this.running = Promise.all([
+      this.invitations.deletePastRetention(),
+      this.rateLimiter.deleteExpired(),
+    ]).then(() => {}).catch(() => {
       this.logger.error({ event: 'account_invitation_retention_failed', message: 'Falha na exclusão de convites.' });
     });
     try {

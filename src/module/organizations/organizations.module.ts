@@ -5,6 +5,8 @@ import { ConfirmAccountInvitationUseCase } from '../identity/application/use-cas
 import { PgAccountInvitationRepository } from '../identity/infrastructure/pg-account-invitation.repository';
 import { ResendEmailAdapter } from '../identity/infrastructure/providers/resend-email.adapter';
 import { AccountInvitationRetentionScheduler } from '../identity/infrastructure/account-invitation-retention.scheduler';
+import { PgAccountConfirmationRateLimiter } from '../identity/infrastructure/pg-account-confirmation-rate-limiter';
+import { ACCOUNT_CONFIRMATION_RATE_LIMITER } from '../identity/application/ports/account-confirmation-rate-limiter.port';
 import { AccountInvitationsController } from '../identity/presentation/account-invitations.controller';
 import { RevokeOrganizationMembershipUseCase } from './application/use-cases/revoke-organization-membership.use-case';
 import { OrganizationMembershipController } from './presentation/organization-membership.controller';
@@ -92,6 +94,8 @@ import { OrganizationRegistrationController } from './presentation/organization-
     ConfirmAccountInvitationUseCase,
     PgAccountInvitationRepository,
     AccountInvitationRetentionScheduler,
+    PgAccountConfirmationRateLimiter,
+    { provide: ACCOUNT_CONFIRMATION_RATE_LIMITER, useExisting: PgAccountConfirmationRateLimiter },
     { provide: ACCOUNT_INVITATIONS, useExisting: PgAccountInvitationRepository },
     { provide: EMAIL_GATEWAY, useClass: ResendEmailAdapter },
     registrationClockProvider,

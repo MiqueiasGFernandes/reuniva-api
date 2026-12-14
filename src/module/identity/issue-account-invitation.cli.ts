@@ -3,8 +3,10 @@ import type { Pool } from 'pg';
 import { OrganizationsModule } from '../organizations/organizations.module';
 import { REGISTRATION_POOL } from '../organizations/infrastructure/registration-pool.token';
 import { IssueAccountInvitationUseCase } from './application/use-cases/issue-account-invitation.use-case';
+import { loadLocalEnvironment } from '../../infrastructure/load-local-environment';
 
 async function main(): Promise<void> {
+  loadLocalEnvironment();
   const email = process.env.IDENTITY_INVITATION_TO;
   const publicUrl = process.env.IDENTITY_INVITATION_PUBLIC_URL;
   if (!email || !publicUrl || !process.env.DATABASE_URL ||

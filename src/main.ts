@@ -5,6 +5,7 @@ import { GlobalExceptionFilter } from './presentation/filters/global-exception.f
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { logLevelsFor, requestContext } from './observability';
+import { loadLocalEnvironment } from './infrastructure/load-local-environment';
 
 export function configureHttp(app: INestApplication): void {
   app.use((_request: IncomingMessage, response: ServerResponse, next: () => void) => {
@@ -18,6 +19,7 @@ export function configureHttp(app: INestApplication): void {
 }
 
 async function bootstrap(): Promise<void> {
+  loadLocalEnvironment();
   const app = await NestFactory.create(AppModule, {
     logger: logLevelsFor(process.env.LOG_LEVEL ?? 'log'),
   });

@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Header, HttpCode, Ip, Post, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, Get, Header, HttpCode, Inject, Ip, Post, UsePipes, ValidationPipe } from '@nestjs/common';
 import { IsString, Length, Matches } from 'class-validator';
 import { ProblemError } from '../../../domain/exceptions/problem-error';
 import { ConfirmAccountInvitationUseCase } from '../application/use-cases/confirm-account-invitation.use-case';
 import { accountInvitationPage } from './account-invitation-page.formatter';
+import { ACCOUNT_CONFIRMATION_RATE_LIMITER, type IAccountConfirmationRateLimiterPort } from '../application/ports/account-confirmation-rate-limiter.port';
 
 class ConfirmInvitationDto {
   @IsString()
@@ -14,16 +15,12 @@ class ConfirmInvitationDto {
   password!: string;
 }
 
-const confirmationWindowMs = 60_000;
-const confirmationAttemptsPerIp = 30;
-const maximumTrackedSources = 10_000;
-
 @Controller('identity/account-invitations')
 export class AccountInvitationsController {
-  private windowEndsAt = 0;
-  private readonly attemptsByIp = new Map<string, number>();
-
-  constructor(private readonly confirmInvitation: ConfirmAccountInvitationUseCase) {}
+  constructor(
+    private readonly confirmInvitation: ConfirmAccountInvitationUseCase,
+    @Inject(ACCOUNT_CONFIRMATION_RATE_LIMITER) private readonly rateLimiter: IAccountConfirmationRateLimiterPort,
+  ) {}
 
   @Get('confirm')
   @Header('Content-Type', 'text/html; charset=utf-8')
@@ -48,14 +45,7 @@ export class AccountInvitationsController {
     }),
   }))
   async confirm(@Body() body: ConfirmInvitationDto, @Ip() ip: string): Promise<void> {
-    const now = Date.now();
-    if (now >= this.windowEndsAt) {
-      this.attemptsByIp.clear();
-      this.windowEndsAt = now + confirmationWindowMs;
-    }
-    const attempts = this.attemptsByIp.get(ip);
-    if ((attempts ?? 0) >= confirmationAttemptsPerIp
-      || (attempts === undefined && this.attemptsByIp.size >= maximumTrackedSources)) {
+    if (!await this.rateLimiter.allow(ip)) {
       throw new ProblemError({
         type: 'urn:reuniva:problems:account-invitation-rate-limited',
         title: 'Muitas tentativas',
@@ -63,7 +53,6 @@ export class AccountInvitationsController {
         detail: 'Aguarde um minuto e tente confirmar o convite novamente.',
       });
     }
-    this.attemptsByIp.set(ip, (attempts ?? 0) + 1);
     await this.confirmInvitation.execute(body.token, body.password);
   }
 }

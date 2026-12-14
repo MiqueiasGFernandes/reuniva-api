@@ -1,10 +1,16 @@
 import { createHash } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
 import { IssueAccountInvitationUseCase } from '../../../src/module/identity/application/use-cases/issue-account-invitation.use-case';
 import { PgAccountInvitationRepository } from '../../../src/module/identity/infrastructure/pg-account-invitation.repository';
 import { createOrganizationDetailsFixture } from '../../setup/organization-details.fixture';
 import { startOrganizationE2e } from '../../setup/organization-e2e';
+import { AppModule } from '../../../src/app.module';
+import { configureHttp } from '../../../src/main';
+import { REGISTRATION_POOL } from '../../../src/module/organizations/infrastructure/registration-pool.token';
+import { REGISTRATION_MAC_KEYS } from '../../../src/module/organizations/application/dtos/registration-mac-keys.dto';
 
 describe('account invitations', () => {
   const messages: { to: string; text: string }[] = [];
@@ -194,10 +200,34 @@ describe('account invitations', () => {
   });
 
   it('limits repeated public confirmation attempts', async () => {
-    const statuses = [];
-    for (let attempt = 0; attempt < 31; attempt++) {
-      statuses.push((await confirm('a'.repeat(43))).status);
+    await context.pool.query('DELETE FROM identity_account_confirmation_rate_limits');
+    let secondApp: INestApplication | undefined;
+    try {
+      const module = await Test.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(REGISTRATION_POOL).useValue(context.pool)
+        .overrideProvider(REGISTRATION_MAC_KEYS).useValue({
+          currentVersion: 1, keys: new Map([[1, Buffer.alloc(32, 1)]]),
+        })
+        .compile();
+      secondApp = module.createNestApplication();
+      configureHttp(secondApp);
+      await secondApp.listen(0, '127.0.0.1');
+      const secondUrl = await secondApp.getUrl();
+      const confirmOnSecondApp = () => fetch(`${secondUrl}/api/v1/identity/account-invitations/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: 'a'.repeat(43), password }),
+      });
+
+      expect((await confirm('a'.repeat(43), 'short')).status).toBe(400);
+      const statuses = [];
+      for (let attempt = 0; attempt < 30; attempt++) {
+        statuses.push((await (attempt % 2 ? confirmOnSecondApp() : confirm('a'.repeat(43)))).status);
+      }
+      expect(statuses).toEqual(Array(30).fill(410));
+      expect((await confirmOnSecondApp()).status).toBe(429);
+    } finally {
+      await secondApp?.close();
     }
-    expect(statuses.at(-1)).toBe(429);
   });
 });

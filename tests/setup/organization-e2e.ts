@@ -48,6 +48,7 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
     await pool.query(await readFile('database/migrations/002_create_identity.sql', 'utf8'));
     await pool.query(await readFile('database/migrations/008_create_account_invitations.sql', 'utf8'));
     await pool.query(await readFile('database/migrations/009_stage_account_invitation_delivery.sql', 'utf8'));
+    await pool.query(await readFile('database/migrations/010_account_confirmation_rate_limits.sql', 'utf8'));
     const clock = { time: Date.parse('2026-12-04T12:00:00Z'), now() { return this.time; } };
     await pool.query('CREATE TABLE test_accounts (id text PRIMARY KEY, active boolean NOT NULL)');
     await pool.query("INSERT INTO test_accounts VALUES ('owner', true), ('other', true)");

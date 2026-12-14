@@ -18,16 +18,22 @@ Antes do aceite, configurar o remetente autorizado e a credencial do Resend no a
 
 ## Operação de envio
 
-Aplique as migrações `008_create_account_invitations.sql` e `009_stage_account_invitation_delivery.sql`, nessa ordem, após as migrações de identidade no PostgreSQL de validação. Com a API em execução, configure no ambiente de emissão `DATABASE_URL`, `RESEND_API_KEY`, `IDENTITY_INVITATION_FROM` (remetente autorizado), `IDENTITY_INVITATION_TO` (destinatário autorizado) e `IDENTITY_INVITATION_PUBLIC_URL` (origem HTTPS da API).
+Aplique as migrações `008_create_account_invitations.sql`, `009_stage_account_invitation_delivery.sql` e `010_account_confirmation_rate_limits.sql`, nessa ordem, após as migrações de identidade no PostgreSQL de validação. A aplicação e o Jest leem `.env` local opcionalmente; use [.env.example](../../.env.example) como referência. Configure `DATABASE_URL`, `RESEND_API_KEY`, `IDENTITY_INVITATION_FROM` (remetente autorizado), `IDENTITY_INVITATION_TO` (destinatário autorizado) e `IDENTITY_INVITATION_PUBLIC_URL` (origem HTTPS da API).
 
 ```sh
 npm run build
 node dist/module/identity/issue-account-invitation.cli.js
 ```
 
+O E2E do adaptador Resend é opt-in para evitar envios acidentais. Para validar a autenticação sem entregar mensagem real, configure `RESEND_E2E_FROM=Reuniva <onboarding@resend.dev>` e `RESEND_E2E_TO=delivered@resend.dev`, depois execute `RUN_RESEND_E2E=1 npm run test:e2e -- --runTestsByPath tests/e2e/identity/resend-delivery.e2e-spec.ts`. O fluxo para uma caixa real continua dependendo de remetente em domínio próprio verificado.
+
 A saída de sucesso confirma a aceitação pelo provedor e a efetivação local. Verifique o recebimento na caixa de teste e abra o convite. Em caso de falha, confira a etapa indicada. Uma tentativa inconclusiva mantém a reserva por até 60 segundos desde a emissão. Aguarde o fim da reserva antes de emitir novamente. O link anterior continua utilizável dentro de seu prazo original até que a troca seja efetivada.
 
 O agendador verifica a retenção na inicialização e a cada minuto enquanto a API está em execução.
+
+A confirmação pública limita a 30 entradas válidas por IP em cada janela fixa de minuto, compartilhada pelo PostgreSQL entre as instâncias. O banco guarda somente um HMAC do IP e remove janelas expiradas pelo agendador. A 31ª entrada válida recebe `429`; janelas são alinhadas ao minuto UTC.
+
+**Verificação T020:** `npm run build` passou. O E2E direcionado alternou 30 tentativas válidas entre duas instâncias Nest ligadas ao mesmo PostgreSQL; as 30 receberam `410` e a 31ª recebeu `429`. Uma entrada inválida recebeu `400` sem consumir limite. A suíte E2E completa de convites ainda reporta duas falhas em cenários não relacionados a T020: expectativa `form-action 'none'` ausente no HTML e fixture que viola `identity_account_invitations_check` ao retroceder `created_at`.
 
 ## Validação anterior à revisão de reenvio
 
