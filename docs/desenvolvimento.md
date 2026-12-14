@@ -6,6 +6,14 @@ Use a versão do Node.js indicada em `.nvmrc`. Instale as dependências com `npm
 `log`, `debug` ou `verbose`. O padrão é `log`; valores inválidos impedem a inicialização.
 Cada requisição recebe um `X-Request-Id` gerado pelo servidor para correlação.
 
+Os casos de uso usam o contrato compartilhado `IApplicationLoggerPort`. Cada evento
+inclui `event`, mensagem em português, contexto do caso de uso e `requestId`
+(nulo fora de requisições). Mudanças confirmadas usam `log`, consultas usam `debug`
+e verificações internas de acesso usam `verbose`; `LOG_LEVEL` mantém o filtro
+padrão do NestJS. Resumos de expiração ficam no caso de uso, sem repetição no
+agendador. Não incluir credenciais, dados pessoais nem conteúdo das fichas ou da
+auditoria nos logs.
+
 - `npm run build`: compila a aplicação.
 - `npm run test:unit`: executa os testes unitários.
 - `npm run test:integration`: executa os testes de integração.
@@ -18,7 +26,26 @@ para os requisitos de cada suíte; a porta publicada é atribuída pelo Docker.
 
 ## Fluxo de feature e merge em `main`
 
-Crie cada alteração em uma branch `feature/<nome>` baseada em `main` e abra um pull request para `main`. Escritas diretas em `main` são bloqueadas. A cada `push` para `feature/**`, o GitHub executa `merge-gate`, que valida o prefixo e passa por `npm run build` e `npm test` com PostgreSQL descartável. O merge só é liberado com esse check verde na ponta atualizada em relação a `main`; o push de merge em `main` continua disparando o deployment no Render.
+Cada Issue tem uma spec e uma branch próprias: `feature/<numero>-<slug>`, criada de `main`, e um pull request correspondente para `main`. Não agrupe Issues independentes na mesma branch/spec. Para Issues dependentes, implemente primeiro os pré-requisitos e mantenha uma spec e branch por Issue. Escritas diretas em `main` são bloqueadas. A cada `push` para `feature/**`, o GitHub executa `merge-gate`, que valida o prefixo e passa por `npm run build` e `npm test` com PostgreSQL descartável. O merge só é liberado com esse check verde na ponta atualizada em relação a `main`; o push de merge em `main` continua disparando o deployment no Render.
 
 A funcionalidade selecionada pelo Spec Kit está em `.specify/feature.json`. Sua
 especificação, plano, tarefas e instruções de validação ficam no diretório indicado.
+
+### Priorizar e acompanhar Issues
+
+O backlog de Issues do GitHub é o Tasklog de produto e execução. Antes de iniciar
+uma feature, carregue a Issue pela API, incluindo descrição, critérios de aceite,
+labels, dependências e estado; use esse conteúdo como entrada do `$speckit-specify`.
+Mantenha o link da Issue em `spec.md` e `plan.md`, e mapeie seus critérios para as
+tasks técnicas. Atualize estado, tasklist e relações de dependência na Issue ao
+iniciar, concluir ou bloquear trabalho; confira os critérios e evidências antes
+de fechar a Issue.
+
+Ordene a execução pelo grafo de dependências existente nas Issues, respeitando
+prioridade e bloqueios: primeiro pré-requisitos de identidade e organização;
+depois vínculo e autorização; em seguida capacidades de leitura e escrita do rol;
+por último, ensaios integrados que dependam dessas entregas. A prioridade declarada
+na Issue organiza o backlog, mas não permite iniciar uma dependência antes de seus
+pré-requisitos. Se o projeto GitHub oferecer campos de prioridade/status e
+tasklists/sub-issues, use-os como controle; `tasks.md` é o detalhamento técnico
+subordinado e deve apontar para a Issue, nunca competir com ela.

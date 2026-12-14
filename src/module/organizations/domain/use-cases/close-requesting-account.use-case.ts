@@ -1,4 +1,4 @@
-import type { RegistrationTransaction } from '../../application/ports/registration-transaction';
+import type { RegistrationTransaction } from '../repositories/registration-transaction';
 
 export interface ICloseRequestingAccountUseCase {
   execute(

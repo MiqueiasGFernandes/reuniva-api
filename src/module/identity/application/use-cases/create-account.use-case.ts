@@ -1,3 +1,7 @@
+import {
+  APPLICATION_LOGGER,
+  type IApplicationLoggerPort,
+} from '../../../../application/ports/logger.port';
 import { Inject, Injectable } from '@nestjs/common';
 import { REGISTRATION_CLOCK, type IClockPort } from '../../../organizations/application/ports/registration-clock.port';
 import { IDENTITY_ACCOUNT_REPOSITORY, type IIdentityAccountRepositoryPort } from '../ports/identity-account.repository';
@@ -13,6 +17,7 @@ export class CreateAccountUseCase implements ICreateAccountUseCase {
     @Inject(IDENTIFIER_PORT) private readonly identifierPort: IIdentifierPort,
     @Inject(IDENTITY_ACCOUNT_REPOSITORY) private readonly accounts: IIdentityAccountRepositoryPort,
     @Inject(PASSWORD_HASHER) private readonly passwords: IPasswordHasherPort,
+    @Inject(APPLICATION_LOGGER) private readonly logger: IApplicationLoggerPort,
   ) {}
 
   async execute(email: string, password: string): Promise<AccountEntity> {
@@ -23,6 +28,7 @@ export class CreateAccountUseCase implements ICreateAccountUseCase {
       createdAt: await this.clock.now(),
     });
     await this.accounts.save(account);
+    this.logger.log({ context: CreateAccountUseCase.name, event: 'account_created', message: 'Conta de acesso criada.' });
     return account;
   }
 }

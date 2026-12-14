@@ -17,7 +17,7 @@ import { PgRegistrationTransaction } from '@organizations/infrastructure/pg-orga
 import { AppModule } from '../../src/app.module';
 import { configureHttp } from '../../src/main';
 
-export async function startOrganizationE2e({ realIdentity = false }: { realIdentity?: boolean } = {}) {
+export async function startOrganizationE2e({ realIdentity = false, realDesignation = false }: { realIdentity?: boolean; realDesignation?: boolean } = {}) {
   faker.seed(1001);
   const address = execFileSync('docker', [
     'compose', '-f', 'docker-compose.yml', 'port', 'database', '5432',
@@ -70,6 +70,13 @@ export async function startOrganizationE2e({ realIdentity = false }: { realIdent
     };
     await pool.query('CREATE TABLE test_designations (organization_id uuid PRIMARY KEY, account_id text NOT NULL)');
     const designation = {
+      async hasDesignated(transaction: PgRegistrationTransaction, accountId: string, organizationId: string) {
+        const result = await transaction.client.query(
+          'SELECT 1 FROM test_designations WHERE organization_id = $1 AND account_id = $2',
+          [organizationId, accountId],
+        );
+        return result.rowCount === 1;
+      },
       async designate(transaction: PgRegistrationTransaction, accountId: string, organizationId: string) {
         if (!controls.allowDesignation) return false;
         await transaction.client.query(
@@ -81,11 +88,11 @@ export async function startOrganizationE2e({ realIdentity = false }: { realIdent
     };
     const testingModule = Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(REGISTRATION_POOL).useValue(pool)
-      .overrideProvider(REGISTRATION_DESIGNATION).useValue(designation)
       .overrideProvider(REGISTRATION_CLOCK).useValue(clock)
       .overrideProvider(REGISTRATION_MAC_KEYS).useValue({
         currentVersion: 1, keys: new Map([[1, Buffer.alloc(32, 1)]]),
       });
+    if (!realDesignation) testingModule.overrideProvider(REGISTRATION_DESIGNATION).useValue(designation);
     if (!realIdentity) testingModule.overrideProvider(REGISTRATION_IDENTITY).useValue(identity);
     const testing = await testingModule.compile();
     app = testing.createNestApplication();

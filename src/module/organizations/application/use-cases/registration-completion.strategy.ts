@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { OrganizationRegistrationEntity } from '../../domain/entities/organization-registration.entity';
-import type { RegistrationTransaction } from '../ports/registration-transaction';
+import type { RegistrationTransaction } from '../../domain/repositories/registration-transaction';
 import {
   REGISTRATION_REPOSITORY,
   type OrganizationRegistrationRepository,
-} from '../ports/organization-registration.repository';
+} from '../../domain/repositories/organization-registration.repository';
 import { RegistrationError } from '../../domain/exceptions/registration-error';
 
 export interface RegistrationCompletionStrategy {

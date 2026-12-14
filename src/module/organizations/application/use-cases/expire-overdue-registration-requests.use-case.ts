@@ -1,8 +1,12 @@
+import {
+  APPLICATION_LOGGER,
+  type IApplicationLoggerPort,
+} from '../../../../application/ports/logger.port';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   REGISTRATION_REPOSITORY,
   type OrganizationRegistrationRepository,
-} from '../ports/organization-registration.repository';
+} from '../../domain/repositories/organization-registration.repository';
 import {
   REGISTRATION_IDENTITY,
   type IRegistrationIdentityPort,
@@ -16,6 +20,7 @@ import type { IExpireOverdueRegistrationRequestsUseCase } from '../../domain/use
 @Injectable()
 export class ExpireOverdueRegistrationRequestsUseCase implements IExpireOverdueRegistrationRequestsUseCase {
   constructor(
+    @Inject(APPLICATION_LOGGER) private readonly logger: IApplicationLoggerPort,
     @Inject(REGISTRATION_REPOSITORY) private readonly repository: OrganizationRegistrationRepository,
     @Inject(REGISTRATION_IDENTITY) private readonly identity: IRegistrationIdentityPort,
     @Inject(REGISTRATION_CLOCK) private readonly clock: IClockPort,
@@ -46,6 +51,8 @@ export class ExpireOverdueRegistrationRequestsUseCase implements IExpireOverdueR
         failedCount++;
       }
     }
+    if (expiredCount) this.logger.log({ context: ExpireOverdueRegistrationRequestsUseCase.name, event: 'registration_expiration', message: 'Solicitações vencidas foram expiradas.', count: expiredCount, maxDelayMs });
+    if (failedCount) this.logger.error({ context: ExpireOverdueRegistrationRequestsUseCase.name, event: 'registration_expiration_failed', message: 'Não foi possível expirar algumas solicitações.', count: failedCount });
     const nextExpiry = await this.repository.nextExpiry(cutoff);
     let nextDelayMs: number | null = null;
     if (nextExpiry) {

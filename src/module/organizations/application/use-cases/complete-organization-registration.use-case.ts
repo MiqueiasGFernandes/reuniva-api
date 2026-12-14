@@ -2,24 +2,28 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   REGISTRATION_REPOSITORY,
   type OrganizationRegistrationRepository,
-} from '../ports/organization-registration.repository';
+} from '../../domain/repositories/organization-registration.repository';
 import {
   REGISTRATION_IDENTITY,
   type IRegistrationIdentityPort,
 } from '../ports/registration-identity.port';
 import {
   REGISTRATION_DESIGNATION,
-  type RegistrationDesignation,
+  type IRegistrationDesignationPort,
 } from '../ports/registration-designation.port';
 import {
   REGISTRATION_CLOCK,
   type IClockPort,
 } from '../ports/registration-clock.port';
 import { RegistrationError } from '../../domain/exceptions/registration-error';
-import type { RegistrationTransaction } from '../ports/registration-transaction';
-import { RegistrationCompletionStatus, type OrganizationRegistrationEntity } from '../../domain/entities/organization-registration.entity';
+import type { RegistrationTransaction } from '../../domain/repositories/registration-transaction';
+import {
+  RegistrationState,
+  RegistrationCompletionStatus,
+  type OrganizationRegistrationEntity,
+} from '../../domain/entities/organization-registration.entity';
 import type { ICompleteOrganizationRegistrationUseCase } from '../../domain/use-cases/complete-organization-registration.use-case';
-import { REGISTRATION_LOGGER, type RegistrationLogger } from '../ports/registration-logger.port';
+import { APPLICATION_LOGGER, type IApplicationLoggerPort } from '../../../../application/ports/logger.port';
 import {
   REGISTRATION_COMPLETION_STRATEGIES,
   type RegistrationCompletionStrategies,
@@ -30,11 +34,11 @@ export class CompleteOrganizationRegistrationUseCase implements ICompleteOrganiz
   constructor(
     @Inject(REGISTRATION_REPOSITORY) private readonly repository: OrganizationRegistrationRepository,
     @Inject(REGISTRATION_IDENTITY) private readonly identity: IRegistrationIdentityPort,
-    @Inject(REGISTRATION_DESIGNATION) private readonly designation: RegistrationDesignation,
+    @Inject(REGISTRATION_DESIGNATION) private readonly designation: IRegistrationDesignationPort,
     @Inject(REGISTRATION_CLOCK) private readonly clock: IClockPort,
     @Inject(REGISTRATION_COMPLETION_STRATEGIES)
     private readonly completionStrategies: RegistrationCompletionStrategies,
-    @Inject(REGISTRATION_LOGGER) private readonly logger: RegistrationLogger,
+    @Inject(APPLICATION_LOGGER) private readonly logger: IApplicationLoggerPort,
   ) {}
 
   async execute(accountId: string, organizationId: string): Promise<boolean> {
@@ -42,6 +46,10 @@ export class CompleteOrganizationRegistrationUseCase implements ICompleteOrganiz
       const registration = await this.findRequestingAccountRegistration(transaction, accountId, organizationId);
       const now = await this.clock.now(transaction);
       const status = registration.completionStatusAt(now);
+      if (status === RegistrationState.Completed) {
+        const wasDesignated = await this.designation.hasDesignated(transaction, accountId, organizationId);
+        if (wasDesignated) return true;
+      }
       const outcome = status === RegistrationCompletionStatus.Eligible
         ? await this.designateFirstAdministrator(transaction, registration, organizationId)
         : status;
@@ -55,7 +63,7 @@ export class CompleteOrganizationRegistrationUseCase implements ICompleteOrganiz
     });
 
     if (completionResult === true) {
-      this.logger.info({ event: 'registration_completed', message: 'Cadastro da organização concluído.' });
+      this.logger.log({ context: CompleteOrganizationRegistrationUseCase.name, event: 'registration_completed', message: 'Cadastro da organização concluído.' });
       return true;
     }
     throw completionResult;

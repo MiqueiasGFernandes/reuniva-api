@@ -1,3 +1,7 @@
+import {
+  APPLICATION_LOGGER,
+  type IApplicationLoggerPort,
+} from '../../../../application/ports/logger.port';
 import { Inject, Injectable } from '@nestjs/common';
 import { REGISTRATION_CLOCK, type IClockPort } from '../../../organizations/application/ports/registration-clock.port';
 import { IDENTITY_ACCOUNT_REPOSITORY, type IIdentityAccountRepositoryPort } from '../ports/identity-account.repository';
@@ -13,6 +17,7 @@ export class CreateSessionUseCase implements ICreateSessionUseCase {
     @Inject(ACCESS_TOKEN_PORT) private readonly accessTokenPort: IAccessTokenPort,
     @Inject(IDENTITY_ACCOUNT_REPOSITORY) private readonly accounts: IIdentityAccountRepositoryPort,
     @Inject(PASSWORD_VERIFIER) private readonly passwords: IPasswordVerifierPort,
+    @Inject(APPLICATION_LOGGER) private readonly logger: IApplicationLoggerPort,
   ) {}
 
   async execute(email: string, password: string): Promise<string> {
@@ -22,6 +27,7 @@ export class CreateSessionUseCase implements ICreateSessionUseCase {
 
     const accessToken = this.accessTokenPort.generate();
     await this.accounts.createSession(account.id, accessToken, await this.clock.now());
+    this.logger.log({ context: CreateSessionUseCase.name, event: 'session_created', message: 'Sessão de acesso iniciada.' });
     return accessToken;
   }
 }

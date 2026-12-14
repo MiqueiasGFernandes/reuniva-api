@@ -36,10 +36,11 @@ describe('organization registration HTTP contract', () => {
       expect(response.status).toBe(201);
       expect(requestId).toMatch(/^[0-9a-f-]{36}$/);
       expect(log).toHaveBeenCalledWith({
+        context: 'SubmitOrganizationRegistrationRequestUseCase',
         event: 'registration_submitted',
         message: 'Solicitação de cadastro recebida e pendente de conclusão.',
         requestId,
-      });
+      }, 'SubmitOrganizationRegistrationRequestUseCase');
     } finally {
       log.mockRestore();
     }

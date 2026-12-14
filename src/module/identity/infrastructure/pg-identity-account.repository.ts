@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Pool } from 'pg';
 import { PgTransaction } from '../../organizations/infrastructure/pg-transaction';
 import { REGISTRATION_POOL } from '../../organizations/infrastructure/registration-pool.token';
-import type { RegistrationTransaction } from '../../organizations/application/ports/registration-transaction';
+import type { RegistrationTransaction } from '../../organizations/domain/repositories/registration-transaction';
 import { AccountEntity } from '../domain/entities/account.entity';
 import type { IIdentityAccountRepositoryPort } from '../application/ports/identity-account.repository';
 
@@ -31,6 +31,15 @@ export class PgIdentityAccountRepository implements IIdentityAccountRepositoryPo
       [tokenHash],
     );
     return result.rows[0]?.account_id ?? null;
+  }
+
+  async revokeSession(accessToken: string): Promise<void> {
+    if (!this.pool) throw new Error('Identity database unavailable');
+    const tokenHash = createHash('sha256').update(accessToken).digest();
+    await this.pool.query(
+      'UPDATE identity_sessions SET revoked_at = now() WHERE token_hash = $1 AND revoked_at IS NULL',
+      [tokenHash],
+    );
   }
 
   async findById(id: string): Promise<AccountEntity | null> {

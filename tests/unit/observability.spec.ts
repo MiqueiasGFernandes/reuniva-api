@@ -1,6 +1,6 @@
 import { logLevelsFor, requestContext } from '../../src/observability';
 import { Logger } from '@nestjs/common';
-import { registrationLoggerProvider } from '../../src/module/organizations/infrastructure/providers/registration-logger.provider';
+import { applicationLoggerProvider } from '../../src/infrastructure/providers/logger.provider';
 
 describe('observability', () => {
   it('selects Nest levels by minimum severity and rejects invalid configuration', () => {
@@ -41,7 +41,7 @@ describe('observability', () => {
   });
 
   it.each([
-    ['info', 'log'],
+    ['log', 'log'],
     ['debug', 'debug'],
     ['verbose', 'verbose'],
     ['warn', 'warn'],
@@ -50,13 +50,27 @@ describe('observability', () => {
   ] as const)(
     'forwards the %s level and request context to Nest', (level, nestLevel) => {
       const sink = jest.spyOn(Logger.prototype, nestLevel).mockImplementation(() => {});
-      const entry = { event: 'synthetic_event', message: 'Mensagem sintética.' };
+      const entry = { context: 'ObservabilityTest', event: 'synthetic_event', message: 'Mensagem sintética.' };
       try {
-        requestContext.run('synthetic-request', () => registrationLoggerProvider.useValue[level](entry));
-        expect(sink).toHaveBeenCalledWith({ ...entry, requestId: 'synthetic-request' });
+        requestContext.run('synthetic-request', () => applicationLoggerProvider.useValue[level](entry));
+        expect(sink).toHaveBeenCalledWith({ ...entry, requestId: 'synthetic-request' }, 'ObservabilityTest');
       } finally {
         sink.mockRestore();
       }
     },
   );
+  it('prints the use case context through the shared adapter', () => {
+    const output = jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    try {
+      Logger.overrideLogger(logLevelsFor('log'));
+      applicationLoggerProvider.useValue.log({ context: 'CreateAccountUseCase', event: 'synthetic_event', message: 'Evento sintético.' });
+      const text = output.mock.calls.map(call => String(call[0])).join('');
+      expect(text).toContain('[CreateAccountUseCase]');
+      expect(text).not.toContain('[Application]');
+    } finally {
+      Logger.overrideLogger(logLevelsFor('log'));
+      output.mockRestore();
+    }
+  });
+
 });

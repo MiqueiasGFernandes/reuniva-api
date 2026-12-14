@@ -1,4 +1,4 @@
-import type { RegistrationTransaction } from './registration-transaction';
+import type { RegistrationTransaction } from '../../domain/repositories/registration-transaction';
 
 export const REGISTRATION_IDENTITY = Symbol('REGISTRATION_IDENTITY');
 
