@@ -36,6 +36,10 @@ especificação, plano, tarefas e instruções de validação ficam no diretóri
 O backlog de Issues do GitHub é o Tasklog de produto e execução. Antes de iniciar
 uma feature, carregue a Issue pela API, incluindo descrição, critérios de aceite,
 labels, dependências e estado; use esse conteúdo como entrada do `$speckit-specify`.
+Para escolher a próxima Issue, use o identificador `[P<PRIORIDADE>]
+[<FEATURE-NAME>-00<NÚMERO>]`: prioridade determina urgência e o número determina
+a sequência da feature no Tasklog. Não ordene pela data de criação ou atualização.
+Confira dependências e bloqueios antes de avançar; a ordenação não os sobrepõe.
 Mantenha o link da Issue em `spec.md` e `plan.md`, e mapeie seus critérios para as
 tasks técnicas. Atualize estado, tasklist e relações de dependência na Issue ao
 iniciar, concluir ou bloquear trabalho; confira os critérios e evidências antes
