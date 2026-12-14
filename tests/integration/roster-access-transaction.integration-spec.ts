@@ -96,10 +96,18 @@ describe('roster maintenance transactions through HTTP', () => {
       BEGIN PERFORM nextval('audit_attempts'); RAISE EXCEPTION 'Synthetic audit failure'; END; $$;
       CREATE TRIGGER reject_roster_audit BEFORE INSERT ON roster_access_audit
       FOR EACH ROW EXECUTE FUNCTION reject_roster_audit()`);
-    const warning = jest.spyOn(context.app.get<IApplicationLoggerPort>(APPLICATION_LOGGER), 'warn');
-    expect((await change(method)).status).toBe(204);
+    const order: string[] = [];
+    const logger = context.app.get<IApplicationLoggerPort>(APPLICATION_LOGGER);
+    const warning = jest.spyOn(logger, 'warn').mockImplementation(() => {
+      order.push('warning');
+    });
+    const response = await change(method);
+    order.push('response');
+    expect(response.status).toBe(204);
     const permissions = await context.pool.query("SELECT * FROM roster_permissions WHERE capability = 'maintenance'");
     expect(permissions.rowCount).toBe(method === 'PUT' ? 1 : 0);
+    expect(order).toEqual(['warning', 'response']);
+    expect(warning.mock.invocationCallOrder[0]).toBeLessThan(warning.mock.invocationCallOrder[1] ?? Number.MAX_SAFE_INTEGER);
     expect((await context.pool.query('SELECT * FROM roster_access_audit')).rowCount).toBe(0);
     expect(warning).toHaveBeenCalledTimes(1);
     expect((await context.pool.query('SELECT last_value FROM audit_attempts')).rows[0].last_value).toBe('1');

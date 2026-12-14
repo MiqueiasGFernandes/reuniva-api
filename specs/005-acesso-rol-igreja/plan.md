@@ -45,4 +45,4 @@ A mudança do contrato de auditoria permite `actorAccountId` nulo e acrescenta `
 
 ## Estado após revisão do plano
 
-As tarefas T028 e T029 concluíram os testes e a adaptação da concessão e retirada para a nova regra de falha de auditoria. A validação integrada do término de vínculo e das fichas permanece dependente das funcionalidades correspondentes. O aviso pode sinalizar perda de histórico, mas não o reconstrói.
+T029 adaptou a concessão e retirada, e T028 verificou que o aviso ocorre antes da resposta de sucesso, após a transação concluir. A validação integrada do término de vínculo e das fichas permanece dependente das funcionalidades correspondentes. O aviso pode sinalizar perda de histórico, mas não o reconstrói.

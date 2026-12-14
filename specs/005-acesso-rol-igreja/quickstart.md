@@ -109,4 +109,4 @@ O administrador não pode conceder ou retirar a própria manutenção; o teste H
 
 ## Validação da falha de auditoria em 2026-12-14
 
-Concessão e retirada foram testadas com falha recuperável de auditoria: a mudança persiste, há aviso e não ocorre nova tentativa. Falha no commit principal não retorna sucesso. `npm run build` passou e `npm test` aprovou 170 testes em 30 suítes. Encerramento real de vínculo e operações reais de fichas continuam pendentes de suas dependências.
+Concessão e retirada foram testadas com falha recuperável de auditoria: a mudança persiste, o aviso é emitido durante o processamento antes da resposta de sucesso e não ocorre nova tentativa. Falha no commit principal não retorna sucesso. `npm run build` passou e `npm test` aprovou 170 testes em 30 suítes. Encerramento real de vínculo e operações reais de fichas continuam pendentes de suas dependências.
