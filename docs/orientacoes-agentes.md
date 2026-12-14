@@ -32,9 +32,28 @@ nomes de arquivo, caminhos fora do índice ou quando o MCP estiver indisponível
 
 ## Skills por especialidade
 
+Leia o `SKILL.md` da skill escolhida e aplique suas instruções ao escopo solicitado.
+Se ela não aparecer na sessão, abra o arquivo local pelo link ou em
+`.agents/skills/<nome>/SKILL.md`. Para localizar outra especialidade, filtre os nomes
+com `rg --files .agents/skills -g SKILL.md | rg -i '<termo>'` e confira a descrição
+das candidatas. Carregue outra skill apenas quando a próxima etapa exigir.
+
+| Objetivo atual | Como proceder |
+| --- | --- |
+| Iniciar ou retomar uma feature | Confira a [Issue](#conferência-de-issues-e-escopo) e siga a [etapa aplicável do Spec Kit](#da-especificação-à-implementação). |
+| Esclarecer requisito ou obter decisão relevante | Siga [speckit-clarify](../.agents/skills/speckit-clarify/SKILL.md) e registre a resposta antes de avançar. |
+| Avaliar se os requisitos são claros e verificáveis | Use [speckit-checklist](../.agents/skills/speckit-checklist/SKILL.md) para avaliar a redação dos requisitos. |
+| Conferir consistência entre spec, plano e tarefas | Use [speckit-analyze](../.agents/skills/speckit-analyze/SKILL.md) para relatar divergências. Se o pedido incluir corrigi-las, use diretamente [speckit-reconcile](../.agents/skills/speckit-reconcile/SKILL.md), que já executa a análise. |
+| Desbloquear uma feature | Use [speckit-unblock](../.agents/skills/speckit-unblock/SKILL.md) para identificar a dependência ou decisão pendente e retomar a etapa interrompida. |
+| Registrar em `tasks.md` o que falta implementar | Use [speckit-converge](../.agents/skills/speckit-converge/SKILL.md) dentro do escopo da Issue. Para um diagnóstico somente leitura, compare o código com os critérios sem alterar as tarefas. |
+| Revisar alterações locais, branch ou PR | Use [changes-review](../.agents/skills/changes-review/SKILL.md) com a base e o escopo pedidos. |
+| Corrigir uma regressão com comportamento já especificado | Siga os [padrões de engenharia](padroes-engenharia.md), reproduza a falha em teste e valide a correção. Preserve a especificação vigente. |
+
+Se nenhuma skill se aplicar, siga os guias de engenharia e [validação](desenvolvimento.md).
+
 - **Produto, UX, marketing e negócio.** Quando houver dúvida sobre qual skill usar para
   descoberta, jornada, posicionamento ou métricas, consulte o [PM Skills Navigator](../.agents/skills/pm-skills-navigator/SKILL.md).
-- **Engenharia e qualidade.** Use o fluxo SDD abaixo. Para validar uma jornada web, consulte
+- **Engenharia e qualidade.** Para validar uma jornada web, consulte
   [Testes web](../.agents/skills/webapp-testing/SKILL.md). Para avaliar uma versão antes da publicação,
   consulte [Prontidão da versão](../.agents/skills/release-readiness/SKILL.md).
 - **Integrações.** Consulte o [catálogo de automações](../.agents/skills/composio-skills/) quando
@@ -55,7 +74,6 @@ nomes de arquivo, caminhos fora do índice ou quando o MCP estiver indisponível
   `$speckit-specify`, `$speckit-plan`, `$speckit-tasks` e `$speckit-implement`.
   Se já houver artefatos para a funcionalidade, retome a etapa correspondente.
   O fluxo exige aprovação da especificação antes do plano e do plano antes das tarefas;
-  respeite esses gates e decisões já aprovadas. Se uma skill não aparecer no catálogo da sessão,
-  consulte seu `SKILL.md` em `.agents/skills/speckit-<etapa>/` a partir da raiz e siga suas instruções.
+  respeite esses gates e decisões já aprovadas.
 - A unidade padrão de trabalho é uma Issue por spec e uma branch `feature/<numero>-<slug>` por Issue. A spec nasce da descrição atual da Issue; o plano define implementação e dependências; `tasks.md` detalha o Tasklog da Issue. Registre o número/link da Issue em `spec.md` e `plan.md` e mantenha referências bidirecionais quando atualizar artefatos.
 - Não combine Issues independentes numa mesma spec/branch. Issues dependentes podem ter specs distintas e branches distintas, implementadas na ordem do grafo de dependências. Uma integração transversal só entra em uma Issue dona explicitamente, com critérios de aceite registrados; caso contrário, abra/proponha Issue própria após conferir o backlog.
