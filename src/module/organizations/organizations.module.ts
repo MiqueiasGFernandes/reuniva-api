@@ -1,3 +1,5 @@
+import { RevokeOrganizationMembershipUseCase } from './application/use-cases/revoke-organization-membership.use-case';
+import { OrganizationMembershipController } from './presentation/organization-membership.controller';
 import { AuthorizeRosterAccessUseCase } from './application/use-cases/authorize-roster-access.use-case';
 import { ROSTER_ACCESS } from './application/ports/roster-access.port';
 import { PgRosterAccessRepository } from './infrastructure/pg-roster-access.repository';
@@ -55,8 +57,9 @@ import { OrganizationRegistrationController } from './presentation/organization-
     CloseRequestingAccountUseCase,
     ExpireOverdueRegistrationRequestsUseCase,
   ],
-  controllers: [FirstAdministratorAuditController, RosterAccessController, OrganizationRegistrationController, IdentitySessionController],
+  controllers: [OrganizationMembershipController, FirstAdministratorAuditController, RosterAccessController, OrganizationRegistrationController, IdentitySessionController],
   providers: [
+    RevokeOrganizationMembershipUseCase,
     AuthorizeRosterAccessUseCase,
     { provide: ROSTER_ACCESS, useClass: PgRosterAccessRepository },
     AccessRosterAdministrationUseCase,

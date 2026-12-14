@@ -24,6 +24,27 @@ export class PgRosterAccessRepository implements IRosterAccessPort {
     return result.rows[0] ?? null;
   }
 
+  async lockOrganization(transaction: RegistrationTransaction, organizationId: string): Promise<boolean> {
+    const result = await PgTransaction.clientFor(transaction).query(
+      'SELECT organization_id FROM organization_registrations WHERE organization_id = $1 FOR NO KEY UPDATE',
+      [organizationId],
+    );
+    return result.rowCount === 1;
+  }
+
+  async endMembership(transaction: RegistrationTransaction, membershipId: string, occurredAt: number) {
+    const client = PgTransaction.clientFor(transaction);
+    const ended = await client.query(
+      'UPDATE organization_memberships SET ended_at = $2 WHERE id = $1 AND ended_at IS NULL',
+      [membershipId, new Date(occurredAt)],
+    );
+    if (ended.rowCount !== 1) throw new Error('Locked membership could not be ended');
+    const removed = await client.query<{ capability: RosterCapability }>(
+      'DELETE FROM roster_permissions WHERE membership_id = $1 RETURNING capability', [membershipId],
+    );
+    return removed.rows.map(({ capability }) => capability);
+  }
+
   async findCapabilities(transaction: RegistrationTransaction, membershipId: string): Promise<RosterCapability[]> {
     const result = await PgTransaction.clientFor(transaction).query<{ capability: RosterCapability }>(
       'SELECT capability FROM roster_permissions WHERE membership_id = $1', [membershipId],

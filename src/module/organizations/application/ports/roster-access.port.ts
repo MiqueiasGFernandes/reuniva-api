@@ -17,6 +17,8 @@ export interface IRosterAccessPort {
     organizationId: string,
     accountId: string,
   ): Promise<RosterMembership | null>;
+  lockOrganization(transaction: RegistrationTransaction, organizationId: string): Promise<boolean>;
+  endMembership(transaction: RegistrationTransaction, membershipId: string, occurredAt: number): Promise<readonly RosterCapability[]>;
   findCapabilities(
     transaction: RegistrationTransaction,
     membershipId: string,
