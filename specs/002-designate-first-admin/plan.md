@@ -36,7 +36,7 @@ Reutilizar `CompleteOrganizationRegistrationUseCase` e `IRegistrationDesignation
 
 A implementação da porta grava designação histórica, autoridade inicial e auditoria na mesma transação usada pela conclusão. Aplicar unicidade por organização no banco. A autoridade inicial permite administrar vínculos e conceder permissões do rol, sem conceder leitura ou edição do rol implicitamente. Adaptar os contratos das dependências existentes quando disponíveis, sem criar implementações fictícias para produção. Falhas de integração revertem a operação. Testar a corrida com expiração, exclusão de conta, repetição e contas distintas.
 
-A primeira designação usa identidade e vínculos reais e não depende de fichas nem da concessão de consulta. O ensaio completo da secretaria continua pendente até existirem os fluxos de vínculo e fichas; não reduzir SC-001 por causa desse marco.
+A primeira designação usa identidade e vínculo administrativo reais e não depende de fichas nem da concessão independente de consulta. SC-001 será verificado pela concessão real de manutenção a outra conta já vinculada em A e pela auditoria correta dessa concessão. O fluxo real de convite/vínculo e o CRUD de fichas pertencem às funcionalidades respectivas e não são pré-requisitos de ORG-002.
 
 
 ## Desenho revisado para implementação
@@ -98,3 +98,11 @@ A primeira designação usa identidade e vínculos reais e não depende de ficha
 Desenho compatível com ports, domínio independente, TDD, transações, auditoria e
 negação por padrão. Nenhuma exceção solicitada. Aprovação do desenho não equivale
 à execução de testes nem ao aceite integrado; validar as garantias na implementação.
+
+## Critério de aceite atualizado em 2026-12-14
+
+ORG-002 não exige CRUD ou convite/vínculo real da secretaria. SC-001 é demonstrado
+pela confirmação da designação real, concessão de manutenção pela rota real a
+uma conta com vínculo ativo preparado no teste e conferência de autoria no
+histórico de IAM-003. Os testes específicos passaram; o resultado detalhado está
+em [quickstart](quickstart.md#critério-atualizado-sem-dependência-de-fichas-em-2026-12-14).

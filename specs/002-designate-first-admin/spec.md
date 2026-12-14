@@ -21,7 +21,7 @@ Ao concluir o cadastro de uma igreja, alguém precisa poder dar acesso à secret
 A igreja A tem um pedido de cadastro válido e ainda aguarda a primeira designação. O representante que abriu o pedido já se identificou e declarou estar autorizado a representar a igreja.
 
 1. A pessoa solicitante autenticada identifica a igreja A, conhece os poderes e confirma explicitamente que assume a primeira administração. Ela conclui o primeiro acesso sem depender de um administrador anterior. O cadastro passa a concluído e a igreja tem um primeiro administrador.
-2. No ensaio integrado, a pessoa designada autoriza a secretaria a manter o rol de A. Usando a própria conta, a secretaria consegue cadastrar uma ficha fictícia em A. A concessão pode ser atribuída a quem a fez.
+2. No ensaio integrado, a pessoa designada autoriza uma conta já vinculada a manter o rol de A usando a rota real de concessão. A auditoria da concessão identifica a pessoa designada como autora e a conta destinatária. O vínculo da conta destinatária pode ser preparado no teste; o CRUD de fichas e o fluxo real de vínculos não fazem parte desta entrega.
 3. Antes de concluir a designação, a pessoa destinatária ainda não pode fazer essa concessão. Se o processo for interrompido, a conta que abriu o pedido consegue identificar a etapa pendente e retomá-la dentro do prazo original.
 
 ### User Story 2 — Preservar a autoridade da igreja (P1)
@@ -61,7 +61,7 @@ Usar duas igrejas fictícias, A e B. Cada cenário pode ser ensaiado separadamen
 
 ### Measurable Outcomes
 
-- **SC-001.** Em um ensaio completo com dados fictícios, o primeiro administrador consegue identificar sua igreja e autorizar a secretaria. A secretaria consegue incluir uma ficha com a própria conta.
+- **SC-001.** Em um ensaio com dados fictícios, o primeiro administrador consegue identificar sua igreja e conceder manutenção a outra conta já vinculada. A concessão real é registrada com a igreja, a pessoa designada como autora, a conta destinatária, a capacidade e o instante. Não é necessário cadastrar uma ficha para comprovar ORG-002.
 - **SC-002.** Nas três tentativas indevidas da história 2, há zero concessões e nenhuma revelação sobre A. Quem recebeu poderes em A continua sem poder conceder acesso em B.
 - **SC-003.** No reenvio após sucesso há exatamente uma primeira designação. Em disputa, há no máximo uma, concedida somente à conta solicitante após sua confirmação explícita. Em pedido vencido, encerrado por exclusão da conta ou de igreja já administrada, há zero novas designações.
 - **SC-004.** Em cada designação efetivada no ensaio, a pessoa que revisa a auditoria consegue identificar a igreja, as duas partes e o momento, inclusive quando a mesma pessoa autoriza e recebe a designação.

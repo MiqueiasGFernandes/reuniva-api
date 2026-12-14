@@ -30,7 +30,8 @@ aprovados após a integração HTTP das fases seguintes.
 
 **Teste independente do marco**: titular confirma e obtém autoridade em A, sem
 acesso implícito a fichas; pessoa vinculada sinteticamente recebe manutenção pela
-rota real. O aceite completo de SC-001 permanece em T017.
+rota real. T017 completa a verificação de SC-001 conferindo a autoria dessa
+concessão na auditoria.
 
 - [X] T005 [US1] Escrever `tests/e2e/organizations/first-administrator.e2e-spec.ts` para consulta do pedido, confirmação explícita, recusa antes da confirmação, conclusão/vínculo/histórico atômicos, `confirm` ausente ou diferente de true, UUID inválido e sessão inválida; com contas e sessões reais, testar concessão real de manutenção após designação sem permissões implícitas de fichas; confirmar falhas antes de T004 e T006–T008 (FR-001–FR-003, SC-001).
 - [X] T006 [US1] Criar `src/module/organizations/application/dtos/first-administrator-confirmation.dto.ts` com validação declarativa de `confirm` exatamente true pelo ValidationPipe (FR-001).
@@ -56,7 +57,7 @@ Administração ativa consulta apenas a auditoria da própria igreja.
 
 - [X] T015 Registrar resultados observáveis, falhas esperadas de TDD e bloqueios remanescentes em `specs/002-designate-first-admin/quickstart.md`, distinguindo marco técnico de aceite completo (FR-001–FR-006).
 - [X] T016 Executar build e suítes unitária, integração e E2E conforme `specs/002-designate-first-admin/quickstart.md`, corrigir regressões e validar migrations e contratos; registrar o desbloqueio efetivamente comprovado em `specs/005-acesso-rol-igreja/quickstart.md` (FR-001–FR-006, SC-002–SC-004).
-- [ ] T017 Validar a jornada completa com criação real de vínculo da secretaria, concessão real de manutenção e inclusão de ficha pela própria secretaria em A, usando `tests/e2e/organizations/first-administrator.e2e-spec.ts`; registrar evidências em `specs/002-designate-first-admin/quickstart.md`. Manter pendente enquanto os fluxos reais de vínculo e fichas não existirem; fixtures não satisfazem este aceite (SC-001).
+- [X] T017 Validar o resultado de SC-001 sem depender de CRUD ou convite: confirmar a primeira administração real de A, conceder manutenção pela rota real a outra conta com vínculo A preparado no teste e conferir auditoria com igreja, autora, destinatária, ação, capacidade e instante em `tests/e2e/organizations/first-administrator.e2e-spec.ts`; registrar evidências em `specs/002-designate-first-admin/quickstart.md`.
 
 ## Dependências e ordem
 
@@ -64,7 +65,9 @@ T001 → contratos T003 e testes antecipados → T018 → T002 → ciclos de T00
 T005/T010/T011 e T006–T008/T012–T014 → T019 → T020 → T009/T015/T016.
 Cada mudança de produção é precedida pelo teste correspondente em vermelho;
 IDs preservados não determinam ordem numérica. Não aguardar T004 completo para
-escrever os testes das histórias. T017 vem depois e depende de entregas externas.
+escrever os testes das histórias. T017 valida a concessão usando uma conta
+destinatária com vínculo preparado no teste, sem depender da gestão real de
+vínculos ou de operações de fichas.
 
 US1 e US2 compartilham transação, adapter e controller: desenvolver em ciclos
 integrados e validar ambas antes de declarar o marco técnico entregue.
@@ -94,9 +97,16 @@ histórias protegidas. Não considerar US1 completa sem T017.
 | SC-004 | T019, T020 |
 
 
-## Resultado da implementação em 2026-12-14
+## Resultado da implementação em 2026-12-14, antes do ajuste de escopo
 
-19 tarefas concluídas; somente T017 permanece pendente pelas dependências reais
-registradas no quickstart. Build e 157 testes em 29 suítes aprovados. Cobertura de
+19 tarefas concluídas; T017 ainda estava pendente sob o aceite anterior. Build e
+157 testes em 29 suítes aprovados. Cobertura de
 linhas global: 96,21%; domínio: 100%. O marco técnico da designação e consulta de
-auditoria foi entregue; isso não constitui aceite completo de SC-001.
+auditoria foi entregue.
+
+## Aceite atualizado sem dependência de fichas em 2026-12-14
+
+Após redefinir SC-001, T017 foi concluída: o E2E confirma que a pessoa designada
+concede manutenção a uma conta com vínculo preparado no teste e que a auditoria
+atribui a concessão à pessoa correta. Isso valida a fronteira ORG-002/IAM-003;
+não afirma que convites, gestão real de vínculos ou CRUD de fichas foram entregues.

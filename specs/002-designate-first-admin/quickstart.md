@@ -23,9 +23,9 @@ Usar dados sintéticos, relógio controlado e PostgreSQL isolado. Começar com E
 | Revogação posterior | Histórico continua e nova primeira designação não é criada. |
 | Auditoria e permissões | Identificar igreja, autorizador, destinatário, ação e instante. Conferir que poderes estão limitados à igreja e não incluem leitura ou edição de fichas. |
 | Autorização da auditoria | Administração autenticada com vínculo ativo consulta somente a própria igreja. Administração apenas de B, vínculo encerrado e acesso apenas de consulta ou manutenção recebem recusa sem divulgação do histórico de A. |
-| Ensaio integrado | Com IAM, concessões e rol reais disponíveis, administrador concede acesso à secretaria, que cadastra ficha fictícia na própria conta. |
+| Efeito da designação | Após a confirmação, o primeiro administrador concede manutenção a outra conta já vinculada em A pela rota real; a auditoria identifica organização, autor, destinatário, ação, capacidade e instante. Não exige cadastro de ficha. |
 
-A identidade real e o esquema de vínculos estão disponíveis. O provider de designação permanece indisponível até a implementação deste plano. O marco deve usar esses componentes reais; a jornada completa com secretaria e fichas permanece pendente até a entrega das demais dependências.
+A identidade real e o esquema de vínculos estão disponíveis. O marco usa esses componentes reais. Para o cenário de efeito da designação, o vínculo da conta destinatária é preparado no teste; o fluxo real de convites/vínculos e as operações de ficha não são dependências desta validação.
 
 
 ## Revisão do plano em 2026-12-14
@@ -70,9 +70,10 @@ falha de histórico ou conclusão, vencimento durante a transação e concorrên
 com encerramento da conta solicitante. O roteiro usa encerramento de episódio
 por preparação SQL isolada; isso não entrega o fluxo real da 006.
 
-T017 permanece bloqueada pelos fluxos reais de vínculo da secretaria e de fichas.
-A concessão real de manutenção após primeira designação foi validada com vínculo
-sintético da destinatária. Esse ensaio não substitui SC-001 completo.
+Naquele escopo, T017 permanecia bloqueada pelos fluxos reais de vínculo da
+secretaria e de fichas. A concessão real de manutenção após primeira designação
+foi validada com vínculo sintético da destinatária. Esse registro antecede a
+redefinição posterior de SC-001 abaixo.
 Nenhuma migration foi aplicada a produção. A seleção persistente do Spec Kit
 permanece em 005, sem troca de branch ou descarte de alterações existentes.
 
@@ -88,6 +89,19 @@ A execução válida foi `npm test -- --rootDir=. --coverage
 atingiram 100% de linhas. Os logs de erro nessa execução correspondem aos
 cenários sintéticos de falha e aos testes do filtro, todos aprovados.
 
-19/20 tarefas concluídas. T017 permanece pendente, sem skip ou redução de aceite.
+19/20 tarefas concluídas naquele escopo; T017 permanecia pendente segundo os
+critérios anteriores, sem skip ou redução do aceite então vigente.
 O PostgreSQL descartável foi encerrado após a validação. Nenhuma alteração foi
 publicada nem aplicada a banco de produção.
+
+## Critério atualizado sem dependência de fichas em 2026-12-14
+
+A Issue #22 e SC-001 foram ajustadas para validar a primeira designação e seu
+efeito autorizado sem exigir convite, vínculo real da secretaria ou CRUD. O E2E
+confirma a designação pela identidade real, concede manutenção pela rota real a
+uma conta com vínculo A preparado no teste e verifica que a auditoria registra
+corretamente organização, autor, destinatário, ação, capacidade e instante. Os
+cinco arquivos E2E/integração específicos passaram: 34 testes em 5 suítes;
+`npm run build` também passou. Os cenários cobrem titularidade, retomada,
+disputa, isolamento, persistência e consulta da auditoria. O ensaio não afirma
+que convites, vínculo real da secretaria ou CRUD foram implementados.

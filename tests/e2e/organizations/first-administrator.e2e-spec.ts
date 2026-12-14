@@ -23,6 +23,18 @@ describe('first administrator confirmation', () => {
     expect((await context.pool.query('SELECT * FROM roster_permissions WHERE membership_id = $1', [membership.rows[0].id])).rowCount).toBe(0);
     expect((await context.pool.query('SELECT * FROM organization_first_administrators')).rowCount).toBe(1);
     expect((await maintenance()).status).toBe(204);
+    const grantAudit = await fetch(`${context.url}/api/v1/organizations/${context.churchA}/roster-access/audit`, {
+      headers: { Authorization: context.adminA.authorization },
+    });
+    expect(grantAudit.status).toBe(200);
+    expect((await grantAudit.json()).items).toEqual([expect.objectContaining({
+      organizationId: context.churchA,
+      actorAccountId: context.adminA.accountId,
+      targetAccountId: context.secretary.accountId,
+      action: 'grant',
+      capability: 'maintenance',
+      occurredAt: expect.stringMatching(/Z$/),
+    })]);
     expect((await fetch(`${context.url}/api/v1/organizations/${context.churchB}/roster-access/${context.secretaryB.accountId}/maintenance`, {
       method: 'PUT', headers: { Authorization: context.adminA.authorization },
     })).status).toBe(404);
