@@ -1,0 +1,142 @@
+openapi: 3.0.3
+info:
+  title: Reuniva — Acesso ao rol
+  version: 1.0.0
+servers:
+  - url: /api/v1
+security:
+  - bearerSession: []
+paths:
+  /organizations/{organizationId}/roster-access/{accountId}/maintenance:
+    parameters:
+      - $ref: '#/components/parameters/organizationId'
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      summary: Conceder manutenção do rol
+      requestBody:
+        $ref: '#/components/requestBodies/empty'
+      responses:
+        '204':
+          description: Estado aplicado, incluindo repetição sem mudança
+        '400':
+          $ref: '#/components/responses/problem'
+        '401':
+          $ref: '#/components/responses/problem'
+        '404':
+          $ref: '#/components/responses/problem'
+    delete:
+      summary: Retirar manutenção do rol
+      requestBody:
+        $ref: '#/components/requestBodies/empty'
+      responses:
+        '204':
+          description: Estado aplicado, incluindo repetição sem mudança
+        '400':
+          $ref: '#/components/responses/problem'
+        '401':
+          $ref: '#/components/responses/problem'
+        '404':
+          $ref: '#/components/responses/problem'
+  /organizations/{organizationId}/roster-access/audit:
+    parameters:
+      - $ref: '#/components/parameters/organizationId'
+    get:
+      summary: Consultar auditoria da igreja com autoridade administrativa vigente
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
+            pattern: '^[1-9][0-9]{0,18}$'
+      responses:
+        '200':
+          description: Até 50 eventos, por instante e identificador em ordem decrescente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  nextCursor:
+                    type: string
+                    nullable: true
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      $ref: '#/components/schemas/auditEvent'
+        '400':
+          $ref: '#/components/responses/problem'
+        '401':
+          $ref: '#/components/responses/problem'
+        '404':
+          $ref: '#/components/responses/problem'
+components:
+  securitySchemes:
+    bearerSession:
+      type: http
+      scheme: bearer
+  parameters:
+    organizationId:
+      name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  requestBodies:
+    empty:
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+  responses:
+    problem:
+      description: Problem Details, com 404 uniforme para recurso inexistente ou inacessível
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            required: [type, title, status, detail, instance]
+            properties:
+              type:
+                type: string
+              title:
+                type: string
+              status:
+                type: integer
+              detail:
+                type: string
+              instance:
+                type: string
+  schemas:
+    auditEvent:
+      type: object
+      additionalProperties: false
+      required: [organizationId, actorAccountId, targetAccountId, action, capability, occurredAt]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        actorAccountId:
+          type: string
+          format: uuid
+        targetAccountId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum: [grant, revoke]
+        capability:
+          type: string
+          enum: [read, maintenance]
+        occurredAt:
+          type: string
+          format: date-time

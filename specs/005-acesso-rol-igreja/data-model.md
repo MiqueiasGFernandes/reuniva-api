@@ -1,0 +1,7 @@
+# Modelo de dados — Acesso ao rol
+
+- **Vínculo organizacional** associa conta e igreja, com estado ativo ou inativo. É dependência externa a esta funcionalidade e fonte da autoridade administrativa. A conta precisa estar ativa e vinculada no momento da operação.
+- **Permissão do rol** associa igreja e conta vinculada a uma capacidade independente de consulta ou manutenção. Há no máximo uma concessão ativa por igreja, conta e capacidade. Manutenção ativa permite consulta e escrita; removê-la não altera a concessão de consulta.
+- **Auditoria de permissão** registra identificador da igreja, conta autora, conta afetada, ação de concessão ou retirada, capacidade e instante UTC. É histórica e não contém campos das fichas.
+
+Conceder uma permissão ausente a destinatária vinculada cria concessão ativa e evento. Retirar uma concessão ativa encerra a capacidade e cria evento. Repetir o estado existente não gera outro evento. Reativação após retirada é nova mudança auditada. O término do vínculo encerra as permissões de consulta e manutenção. O retorno do vínculo exige nova concessão para recuperar o acesso. Permissão e auditoria são confirmadas na mesma transação, com restrições de unicidade e referências coerentes com os modelos de organização e conta efetivos. A operação de rol e retirada devem serializar a verificação de autorização para que, após a retirada confirmada, novas operações não usem permissão antiga.

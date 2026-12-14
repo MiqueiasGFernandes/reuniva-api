@@ -1,74 +1,102 @@
-# Tarefas: Designar o primeiro administrador da igreja
+# Tarefas — Primeira administração da igreja
 
-**Input**: Artefatos de `specs/002-designate-first-admin/`
+**Entradas**: [spec](spec.md), [plano](plan.md), [pesquisa](research.md), [modelo](data-model.md), [contrato](contracts/designation.md) e [validação](quickstart.md).
 
-**Pré-requisitos**: `plan.md`, `spec.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md`
+Spec e plano revisado aprovados em 2026-12-14. IDs T001–T017 preservados;
+T018–T020 acrescentam a cobertura persistente e a consulta administrativa.
+A ordem é definida pelas dependências,
+não pelo número do ID. Testes devem falhar pelo motivo esperado antes do código.
 
-**Testes**: A especificação exige critérios de aceite verificáveis. As tarefas incluem cenários E2E e de integração para cobrir autorização, atomicidade e concorrência, conforme a Constituição.
+## Fase 1 — Preparação
 
-## Phase 1: Setup
+- [X] T001 Conferir Node, dependências, PostgreSQL descartável, sequência de migrations, porta de designação e identidade real em `src/module/organizations/application/ports/registration-designation.port.ts` e `src/module/organizations/organizations.module.ts`; registrar preparação e bloqueios em `specs/002-designate-first-admin/quickstart.md` (FR-001–FR-006).
 
-**Objetivo**: preparar apenas os pontos de integração da funcionalidade.
+## Fase 2 — Base compartilhada
 
-- [ ] T001 Confirmar a interface atual da conclusão da ORG-001 em `src/module/organizations/application/ports/registration-designation.port.ts` e mapear dependências de IAM e permissões para `specs/002-designate-first-admin/research.md`
+**Objetivo**: persistência e adapter reais, preservando conta → pedido → vínculo.
 
-## Phase 2: Fundacional
+- [X] T018 Escrever `tests/integration/organizations/first-administrator-persistence.integration-spec.ts` com migrations reais para unicidade por organização, FKs de igreja/contas/vínculo, igualdade entre autora e destinatária, instante obrigatório, ação única e restrição de exclusão; confirmar falha pela ausência do esquema antes de T002 (FR-002, FR-004, FR-006).
+- [X] T003 Definir contratos tipados para criação e consulta do histórico em `src/module/organizations/application/ports/first-administrator.port.ts` e adaptar `src/module/organizations/application/ports/registration-designation.port.ts` conforme necessário, com transação existente, resultado histórico compatível e ausência explícita (FR-002, FR-004, FR-006).
+- [X] T002 Criar `database/migrations/005_create_first_administrators.sql`, conferindo antes a próxima versão livre, com `organization_first_administrators`: organização como chave primária e FK; contas e episódio como FKs; autora igual à destinatária; ação única `first-administrator-designated`; `occurred_at` timestamptz obrigatório; referências com restrição de exclusão e nenhum preenchimento histórico presumido; fazer T018 passar (FR-002, FR-004, FR-006).
+- [X] T004 Implementar `src/module/organizations/infrastructure/pg-first-administrator.repository.ts` e provider real em `src/module/organizations/infrastructure/providers/first-administrator.provider.ts`, criando vínculo administrativo e histórico na transação recebida; usar ports existentes de IDs/relógio, rejeitar vínculo incompatível sem promoção implícita e preservar savepoint; substituir provider indisponível em `src/module/organizations/organizations.module.ts`, preservando identidade real e adaptando `tests/setup/organization-e2e.ts` para a migration quando necessário (FR-001–FR-004, FR-006).
 
-**Objetivo**: criar as garantias persistentes e de integração necessárias antes do fluxo.
+**TDD da base**: após T001/T003, antecipar os cenários de T005, T010 e T011
+que exercitam T004. Os testes HTTP podem falhar pela rota ausente; os testes
+transacionais precisam demonstrar também a falha da garantia específica do adapter.
+Uma falha ambiental não comprova comportamento. T004 só termina com esses testes
+aprovados após a integração HTTP das fases seguintes.
 
-- [ ] T002 Criar migration versionada com unicidade histórica de primeira designação por organização e registro de auditoria transacional em `database/migrations/`
-- [ ] T003 Definir porta de persistência para histórico, concessão inicial e auditoria em `src/module/organizations/application/ports/`
-- [ ] T004 Integrar providers reais de identidade, designação e permissões quando IAM #21 e concessões #3/#4 estiverem disponíveis em `src/module/organizations/infrastructure/providers/`
+## Fase 3 — US1 Dar o primeiro acesso à secretaria (P1)
 
-**Marco**: persistência e adapters disponíveis. T004 depende da entrega dos módulos IAM e de permissões.
+**Teste independente do marco**: titular confirma e obtém autoridade em A, sem
+acesso implícito a fichas; pessoa vinculada sinteticamente recebe manutenção pela
+rota real. O aceite completo de SC-001 permanece em T017.
 
-## Phase 3: User Story 1 — Dar o primeiro acesso à secretaria (P1)
+- [X] T005 [US1] Escrever `tests/e2e/organizations/first-administrator.e2e-spec.ts` para consulta do pedido, confirmação explícita, recusa antes da confirmação, conclusão/vínculo/histórico atômicos, `confirm` ausente ou diferente de true, UUID inválido e sessão inválida; com contas e sessões reais, testar concessão real de manutenção após designação sem permissões implícitas de fichas; confirmar falhas antes de T004 e T006–T008 (FR-001–FR-003, SC-001).
+- [X] T006 [US1] Criar `src/module/organizations/application/dtos/first-administrator-confirmation.dto.ts` com validação declarativa de `confirm` exatamente true pelo ValidationPipe (FR-001).
+- [X] T007 [US1] Criar `src/module/organizations/application/use-cases/designate-first-administrator.use-case.ts` e contrato em `src/module/organizations/domain/use-cases/designate-first-administrator.use-case.ts`, autenticando a sessão e reutilizando `CompleteOrganizationRegistrationUseCase`, sem duplicar titularidade, prazo ou transação (FR-001–FR-003).
+- [X] T008 [US1] Expor POST de confirmação no controller `src/module/organizations/presentation/organization-registration.controller.ts`, validar UUID/corpo, obter identidade da sessão e registrar o caso de uso em `src/module/organizations/organizations.module.ts`, preservando as rotas existentes e o contrato de sucesso 200 (FR-001–FR-003).
+- [X] T009 [US1] Conferir respostas de confirmação contra `specs/002-designate-first-admin/contracts/designation.md` usando T005/T010 e documentar correções de contrato sem enfraquecer os cenários (FR-001, FR-005).
 
-**Objetivo**: titular confirma a própria primeira administração, conclui cadastro e pode autorizar a secretaria na própria igreja.
+## Fase 4 — US2 Preservar a autoridade da igreja (P1)
 
-**Teste independente**: titular consulta o pedido, confirma, recebe autoridade apenas na organização indicada e concede à secretaria permissão para manter o rol. Antes da confirmação, nenhuma concessão é possível.
+**Teste independente**: contas indevidas não descobrem A; repetição mantém somente
+um histórico; revogação não permite restaurar o vínculo nem nova designação.
+Administração ativa consulta apenas a auditoria da própria igreja.
 
-- [ ] T005 [US1] Cobrir via E2E a confirmação explícita, o cadastro concluído e a concessão limitada à igreja em `tests/e2e/organizations/first-administrator.e2e-spec.ts`
-- [ ] T006 [US1] Implementar DTO e validação do corpo de confirmação em `src/module/organizations/application/dtos/first-administrator-confirmation.dto.ts`
-- [ ] T007 [US1] Implementar caso de uso para confirmar a própria administração reutilizando a transação e titularidade da ORG-001 em `src/module/organizations/application/use-cases/designate-first-administrator.use-case.ts`
-- [ ] T008 [US1] Expor confirmação explícita autenticada no fluxo de conclusão existente, sem aceitar identidade do destinatário no corpo, em `src/module/organizations/presentation/organization-registration.controller.ts`
-- [ ] T009 [US1] Atualizar contrato OpenAPI para confirmação, erros e respostas em `specs/002-designate-first-admin/contracts/designation.md`
+- [X] T010 [P] [US2] Escrever `tests/e2e/organizations/first-administrator-security.e2e-spec.ts` cobrindo contas alheias, pessoa apenas do rol, administração de B, resposta indistinguível, pedidos independentes com dados iguais, repetição após resposta perdida ou término do vínculo e completed sem histórico compatível; confirmar falhas antes de T012–T014 (FR-004–FR-005, SC-002–SC-003).
+- [X] T011 [P] [US2] Escrever `tests/integration/organizations/first-administrator.integration-spec.ts` com transação real para disputa entre contas, repetição simultânea, expiração no limite e durante designação, exclusão de conta e falha após gravação; conferir rollback de histórico/vínculo/conclusão e que nenhum erro concede autoridade; antecipar antes de T004 e T012 (FR-001–FR-004, SC-003).
+- [X] T019 [P] [US2] Escrever `tests/e2e/organizations/first-administrator-audit.e2e-spec.ts` para leitura dos cinco campos por administração ativa de A; recusar sessão inválida, administração somente de B, vínculo encerrado e consulta/manutenção isoladas; comparar 404 de histórico inexistente/inacessível e confirmar ausência de conteúdo de fichas; observar falha antes de T020 (FR-005–FR-006, SC-004).
+- [X] T012 [US2] Adaptar `src/module/organizations/application/use-cases/complete-organization-registration.use-case.ts` para reconhecer completed somente com histórico compatível, retornando sucesso sem recriar vínculo mesmo após término; preservar estratégias, logs, erros e savepoint para os demais estados (FR-004, SC-003).
+- [X] T013 [US2] Garantir erros uniformes no caso de uso e em `src/module/organizations/presentation/organization-registration.controller.ts`, deixando a tradução Problem Details ao filtro global e preservando os contratos existentes (FR-005, SC-002).
+- [X] T014 [US2] Garantir em `src/module/organizations/infrastructure/pg-first-administrator.repository.ts` a preservação do histórico após encerramento do episódio e a recusa de nova primeira designação, mantendo conflito sem histórico compatível; validar com T010/T011 sem alegar entrega do encerramento real da 006 (FR-004, SC-003).
+- [X] T020 [US2] Implementar consulta por organização em `src/module/organizations/application/use-cases/view-first-administrator-audit.use-case.ts` com contrato em `src/module/organizations/domain/use-cases/view-first-administrator-audit.use-case.ts` e GET em `src/module/organizations/presentation/first-administrator-audit.controller.ts`; reutilizar autorização administrativa atual e port de histórico na mesma transação, registrar providers em `src/module/organizations/organizations.module.ts` e cumprir o evento único/erros de `specs/002-designate-first-admin/contracts/designation.md` (FR-005–FR-006, SC-004).
 
-## Phase 4: User Story 2 — Preservar a autoridade da igreja (P1)
+## Fase 5 — Finalização
 
-**Objetivo**: negar tentativas alheias, permitir reenvio seguro e impedir segunda primeira designação após revogação.
-
-**Teste independente**: tentativas de outra conta retornam resposta sem revelar a igreja. Repetição não duplica efeitos. Corridas, expiração e revogação preservam no máximo um histórico e não concedem autoridade indevida.
-
-- [ ] T010 [US2] Cobrir tentativas entre contas e igrejas, sigilo da resposta, repetição e revogação via E2E em `tests/e2e/organizations/first-administrator-security.e2e-spec.ts`
-- [ ] T011 [US2] Cobrir unicidade, transação, rollback por expiração e disputa concorrente em PostgreSQL em `tests/integration/organizations/first-administrator.integration-spec.ts`
-- [ ] T012 [US2] Implementar resposta idempotente para repetição autenticada do titular usando histórico, sem recriar vínculo nem auditoria em `src/module/organizations/application/use-cases/complete-organization-registration.use-case.ts`
-- [ ] T013 [US2] Implementar mapeamento uniforme de pedido inexistente ou de outra conta para o contrato de erro em `src/module/organizations/presentation/organization-registration.controller.ts`
-- [ ] T014 [US2] Garantir que revogação futura preserve histórico único de designação no adapter de persistência em `src/module/organizations/infrastructure/`
-
-## Phase 5: Polish
-
-**Objetivo**: finalizar documentação e validar a jornada quando dependências reais estiverem disponíveis.
-
-- [ ] T015 Atualizar guia de validação com comandos e resultados observáveis em `specs/002-designate-first-admin/quickstart.md`
-- [ ] T016 Executar build e suítes E2E, integração e unitária da ORG-002 conforme `specs/002-designate-first-admin/quickstart.md`
-- [ ] T017 Validar ensaio completo com adapters reais de IAM, permissões e rol e registrar limitações em `specs/002-designate-first-admin/quickstart.md`
+- [X] T015 Registrar resultados observáveis, falhas esperadas de TDD e bloqueios remanescentes em `specs/002-designate-first-admin/quickstart.md`, distinguindo marco técnico de aceite completo (FR-001–FR-006).
+- [X] T016 Executar build e suítes unitária, integração e E2E conforme `specs/002-designate-first-admin/quickstart.md`, corrigir regressões e validar migrations e contratos; registrar o desbloqueio efetivamente comprovado em `specs/005-acesso-rol-igreja/quickstart.md` (FR-001–FR-006, SC-002–SC-004).
+- [ ] T017 Validar a jornada completa com criação real de vínculo da secretaria, concessão real de manutenção e inclusão de ficha pela própria secretaria em A, usando `tests/e2e/organizations/first-administrator.e2e-spec.ts`; registrar evidências em `specs/002-designate-first-admin/quickstart.md`. Manter pendente enquanto os fluxos reais de vínculo e fichas não existirem; fixtures não satisfazem este aceite (SC-001).
 
 ## Dependências e ordem
 
-- T002 e T003 precedem a integração real T004.
-- T005 precede implementação da jornada T006–T009.
-- T010–T014 cobrem segurança, idempotência e concorrência após a fundação e a jornada básica.
-- T016–T017 são finais. T017 depende da disponibilidade de IAM, permissões e rol.
-- MVP: User Story 1, após a fundação. A entrega funcional exige adapters reais para identidade e concessões.
+T001 → contratos T003 e testes antecipados → T018 → T002 → ciclos de T004,
+T005/T010/T011 e T006–T008/T012–T014 → T019 → T020 → T009/T015/T016.
+Cada mudança de produção é precedida pelo teste correspondente em vermelho;
+IDs preservados não determinam ordem numérica. Não aguardar T004 completo para
+escrever os testes das histórias. T017 vem depois e depende de entregas externas.
 
-## Oportunidades paralelas
+US1 e US2 compartilham transação, adapter e controller: desenvolver em ciclos
+integrados e validar ambas antes de declarar o marco técnico entregue.
 
-- T002 e T003 podem avançar em paralelo se os contratos de persistência forem alinhados antes da integração.
-- T005 pode ser elaborado junto com T006, em arquivos diferentes.
-- T010 e T011 podem ser desenvolvidos em paralelo, em suítes e arquivos distintos.
-- Histórias 1 e 2 compartilham a mesma operação transacional e devem integrar antes de considerar entrega independente.
+## Paralelismo
 
-## Estratégia de implementação
+Após preparar o harness, T010, T011 e T019 podem ser escritos em paralelo em
+arquivos distintos. Exemplos: T010 cobre HTTP de isolamento enquanto T011 cobre
+rollback no PostgreSQL; T019 cobre a rota de auditoria antes de T020. Integração
+em `organizations.module.ts`, adapter e controller é sequencial. US1 compartilha
+arquivos e não tem tarefas de implementação independentes para paralelizar.
 
-Entregar primeiro a confirmação do titular e verificar a jornada mínima da secretaria. Em seguida cobrir isolamento, repetição, concorrência, expiração e revogação. Finalizar com o ensaio de integração usando os adapters reais.
+## Estratégia e rastreabilidade
+
+Mínimo entregável: designação, histórico único e consulta de auditoria com as duas
+histórias protegidas. Não considerar US1 completa sem T017.
+
+| Origem | Tarefas principais |
+|---|---|
+| FR-001–FR-003 | T003–T008, T011 |
+| FR-004 | T002, T010–T012, T014, T018 |
+| FR-005 | T010, T013, T019, T020 |
+| FR-006 | T002–T004, T018–T020 |
+| SC-001 | T005, T017 |
+| SC-002 | T010, T013 |
+| SC-003 | T010–T012, T014 |
+| SC-004 | T019, T020 |
+
+
+## Resultado da implementação em 2026-12-14
+
+19 tarefas concluídas; somente T017 permanece pendente pelas dependências reais
+registradas no quickstart. Build e 157 testes em 29 suítes aprovados. Cobertura de
+linhas global: 96,21%; domínio: 100%. O marco técnico da designação e consulta de
+auditoria foi entregue; isso não constitui aceite completo de SC-001.
