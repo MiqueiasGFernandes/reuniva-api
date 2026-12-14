@@ -1,0 +1,43 @@
+# Validação planejada — IAM-006
+
+Usar a versão Node de `.nvmrc` e preparar as dependências com `npm ci`. Iniciar o PostgreSQL descartável conforme [Desenvolvimento e validação](../../docs/desenvolvimento.md).
+
+Após implementar a revisão, executar os comandos abaixo na raiz do projeto.
+
+```sh
+docker compose -f docker-compose.yml up -d --wait
+npm run build
+npm test
+```
+
+A suíte deve emitir convites com e-mail sintético pela operação controlada, recuperar o link pelo adaptador de teste e confirmar pela interface definida no [contrato](contracts/account-invitation.md).
+
+Verificar a exclusão do convite aos sete dias após cada estado terminal sem excluir a conta criada. Verificar login antes e depois da confirmação, retomada após erro, expiração e reemissão, mesmo convite confirmado em paralelo, conta preexistente, homônimos, recusa entre igrejas e privacidade das respostas e logs. Com relógio e envio controlados, verificar que o convite pendente funciona antes de 24 horas e é recusado no limite de 24 horas. Simular rejeição do reenvio e confirmar que o link anterior continua utilizável e o candidato é recusado. Após aceite e efetivação, verificar o inverso. Simular timeout seguido de retentativa com a mesma chave, falha temporária de efetivação, abandono da reserva, emissões concorrentes e confirmação do link anterior durante o envio. Verificar a unicidade da conta e do convite efetivado utilizável. Conferir os resultados pelos critérios da [especificação](spec.md#critérios-de-sucesso).
+
+Antes do aceite, configurar o remetente autorizado e a credencial do Resend no ambiente de validação. Com autorização para o envio de teste, emitir para uma caixa real autorizada, conferir o recebimento, concluir pelo link e confirmar o primeiro login.
+
+## Operação de envio
+
+Aplique as migrações `008_create_account_invitations.sql` e `009_stage_account_invitation_delivery.sql`, nessa ordem, após as migrações de identidade no PostgreSQL de validação. Com a API em execução, configure no ambiente de emissão `DATABASE_URL`, `RESEND_API_KEY`, `IDENTITY_INVITATION_FROM` (remetente autorizado), `IDENTITY_INVITATION_TO` (destinatário autorizado) e `IDENTITY_INVITATION_PUBLIC_URL` (origem HTTPS da API).
+
+```sh
+npm run build
+node dist/module/identity/issue-account-invitation.cli.js
+```
+
+A saída de sucesso confirma a aceitação pelo provedor e a efetivação local. Verifique o recebimento na caixa de teste e abra o convite. Em caso de falha, confira a etapa indicada. Uma tentativa inconclusiva mantém a reserva por até 60 segundos desde a emissão. Aguarde o fim da reserva antes de emitir novamente. O link anterior continua utilizável dentro de seu prazo original até que a troca seja efetivada.
+
+O agendador verifica a retenção na inicialização e a cada minuto enquanto a API está em execução.
+
+## Validação anterior à revisão de reenvio
+
+- Build concluído. Os oito testes direcionados passaram em três suítes, usando PostgreSQL descartável e envio simulado.
+- Suíte completa com limite de 30 segundos por teste: 183 testes passaram em 34 suítes.
+- O teste de recebimento real depende de ambiente de validação configurado para o Resend e de uma caixa autorizada para o envio.
+
+## Validação da revisão de reenvio
+
+- Build concluído com Node.js 26.14.0. PostgreSQL descartável e envio simulado.
+- Suítes direcionadas de convite e Resend: 16 testes passaram em 3 suítes.
+- Suíte completa com `npm test -- --testTimeout=120000`: 191 testes passaram em 34 suítes. Foi usado um limite maior após timeout na preparação do ambiente de testes.
+- Recebimento em caixa real e cenários que dependem da ficha de membro continuam pendentes conforme [tasks.md](tasks.md#verificações-pendentes).

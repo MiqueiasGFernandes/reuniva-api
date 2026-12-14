@@ -1,3 +1,11 @@
+import { ACCOUNT_INVITATIONS } from '../identity/application/ports/account-invitation.repository';
+import { EMAIL_GATEWAY } from '../identity/application/ports/email-gateway.port';
+import { IssueAccountInvitationUseCase } from '../identity/application/use-cases/issue-account-invitation.use-case';
+import { ConfirmAccountInvitationUseCase } from '../identity/application/use-cases/confirm-account-invitation.use-case';
+import { PgAccountInvitationRepository } from '../identity/infrastructure/pg-account-invitation.repository';
+import { ResendEmailAdapter } from '../identity/infrastructure/providers/resend-email.adapter';
+import { AccountInvitationRetentionScheduler } from '../identity/infrastructure/account-invitation-retention.scheduler';
+import { AccountInvitationsController } from '../identity/presentation/account-invitations.controller';
 import { RevokeOrganizationMembershipUseCase } from './application/use-cases/revoke-organization-membership.use-case';
 import { OrganizationMembershipController } from './presentation/organization-membership.controller';
 import { AuthorizeRosterAccessUseCase } from './application/use-cases/authorize-roster-access.use-case';
@@ -57,7 +65,7 @@ import { OrganizationRegistrationController } from './presentation/organization-
     CloseRequestingAccountUseCase,
     ExpireOverdueRegistrationRequestsUseCase,
   ],
-  controllers: [OrganizationMembershipController, FirstAdministratorAuditController, RosterAccessController, OrganizationRegistrationController, IdentitySessionController],
+  controllers: [OrganizationMembershipController, FirstAdministratorAuditController, RosterAccessController, OrganizationRegistrationController, IdentitySessionController, AccountInvitationsController],
   providers: [
     RevokeOrganizationMembershipUseCase,
     AuthorizeRosterAccessUseCase,
@@ -80,6 +88,12 @@ import { OrganizationRegistrationController } from './presentation/organization-
     passwordVerifierProvider,
     passwordHasherProvider,
     CreateAccountUseCase,
+    IssueAccountInvitationUseCase,
+    ConfirmAccountInvitationUseCase,
+    PgAccountInvitationRepository,
+    AccountInvitationRetentionScheduler,
+    { provide: ACCOUNT_INVITATIONS, useExisting: PgAccountInvitationRepository },
+    { provide: EMAIL_GATEWAY, useClass: ResendEmailAdapter },
     registrationClockProvider,
     registrationPoolProvider,
     applicationLoggerProvider,

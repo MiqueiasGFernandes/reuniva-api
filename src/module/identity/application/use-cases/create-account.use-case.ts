@@ -21,14 +21,18 @@ export class CreateAccountUseCase implements ICreateAccountUseCase {
   ) {}
 
   async execute(email: string, password: string): Promise<AccountEntity> {
-    const account = AccountEntity.create({
+    const account = await this.prepare(email, password);
+    await this.accounts.save(account);
+    this.logger.log({ context: CreateAccountUseCase.name, event: 'account_created', message: 'Conta de acesso criada.' });
+    return account;
+  }
+
+  async prepare(email: string, password: string): Promise<AccountEntity> {
+    return AccountEntity.create({
       id: this.identifierPort.generate<string>(),
       email,
       passwordHash: await this.passwords.hash(password),
       createdAt: await this.clock.now(),
     });
-    await this.accounts.save(account);
-    this.logger.log({ context: CreateAccountUseCase.name, event: 'account_created', message: 'Conta de acesso criada.' });
-    return account;
   }
 }

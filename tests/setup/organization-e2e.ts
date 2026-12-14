@@ -1,3 +1,4 @@
+import { EMAIL_GATEWAY, type IEmailGatewayPort } from '../../src/module/identity/application/ports/email-gateway.port';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { faker } from '@faker-js/faker';
@@ -17,7 +18,7 @@ import { PgRegistrationTransaction } from '@organizations/infrastructure/pg-orga
 import { AppModule } from '../../src/app.module';
 import { configureHttp } from '../../src/main';
 
-export async function startOrganizationE2e({ realIdentity = false, realDesignation = false }: { realIdentity?: boolean; realDesignation?: boolean } = {}) {
+export async function startOrganizationE2e({ realIdentity = false, realDesignation = false, emailGateway }: { realIdentity?: boolean; realDesignation?: boolean; emailGateway?: IEmailGatewayPort } = {}) {
   faker.seed(1001);
   const address = execFileSync('docker', [
     'compose', '-f', 'docker-compose.yml', 'port', 'database', '5432',
@@ -45,6 +46,8 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
       'database/migrations/001_create_organization_registrations.sql', 'utf8',
     ));
     await pool.query(await readFile('database/migrations/002_create_identity.sql', 'utf8'));
+    await pool.query(await readFile('database/migrations/008_create_account_invitations.sql', 'utf8'));
+    await pool.query(await readFile('database/migrations/009_stage_account_invitation_delivery.sql', 'utf8'));
     const clock = { time: Date.parse('2026-12-04T12:00:00Z'), now() { return this.time; } };
     await pool.query('CREATE TABLE test_accounts (id text PRIMARY KEY, active boolean NOT NULL)');
     await pool.query("INSERT INTO test_accounts VALUES ('owner', true), ('other', true)");
@@ -92,6 +95,7 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
       .overrideProvider(REGISTRATION_MAC_KEYS).useValue({
         currentVersion: 1, keys: new Map([[1, Buffer.alloc(32, 1)]]),
       });
+    if (emailGateway) testingModule.overrideProvider(EMAIL_GATEWAY).useValue(emailGateway);
     if (!realDesignation) testingModule.overrideProvider(REGISTRATION_DESIGNATION).useValue(designation);
     if (!realIdentity) testingModule.overrideProvider(REGISTRATION_IDENTITY).useValue(identity);
     const testing = await testingModule.compile();
