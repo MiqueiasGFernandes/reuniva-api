@@ -12,7 +12,7 @@ Permitir que a administração conceda e retire manutenção do rol, com consult
 
 TypeScript 5.9.3, Node.js 26.14.0, NestJS 12.6.3, PostgreSQL com `pg`, migrations SQL e Jest. A API usa `/api/v1`, sessão Bearer e erros Problem Details. Não há meta de volume ou latência definida. Reutilizar autenticação de sessão e padrões de transação existentes, sem novas dependências.
 
-A primeira designação administrativa já está implementada pela funcionalidade 002. As migrations 003 e 004 agora fornecem vínculos, permissões e auditoria. As operações reais de fichas continuam pendentes. O esquema de vínculos está disponível; a entrega efetiva ainda depende dos fluxos de gestão de vínculos e, para comprovar cadastro e correção, das operações de fichas. O desenho dessas funcionalidades permanece nos respectivos escopos. Fixtures sintéticas podem validar a fronteira desta funcionalidade, sem representar uma jornada integrada concluída.
+A primeira designação administrativa já está implementada pela funcionalidade 002. As migrations 003 e 004 agora fornecem vínculos, permissões e auditoria. O aceite isolado da IAM-003 (#3) cobre a concessão, a retirada e a fronteira transacional de autorização; ele não depende do CRUD de fichas. As operações reais de fichas continuam pendentes e deverão chamar essa fronteira nas issues que as implementarem, para comprovar a jornada completa de cadastro e correção. O fluxo real de gestão de vínculos segue dependente da evolução da 006. Fixtures sintéticas validam a fronteira, sem representar operações de fichas entregues.
 
 ## Constitution Check
 
@@ -39,7 +39,7 @@ Concessão e retirada são idempotentes: repetição sem mudança de estado reto
 
 ## Dependências e limites de aceitação
 
-A integração real exige fluxos de gestão de vínculos, ainda ausentes, além de implementação de fichas para comprovar a jornada completa. Concessão de consulta e gestão de vínculos são dependências separadas. Os testes de autorização podem preparar vínculos e consulta diretamente em ambiente isolado. A implementação não está concluída para aceite integrado enquanto essas dependências não existirem e os cenários completos não passarem.
+O aceite de IAM-003 pode ser demonstrado sem CRUD de fichas: os testes exercitam a fronteira por callback protegido na transação real de autorização. A integração dessa fronteira às operações reais de ficha e o ensaio completo de cadastro/correção são validações posteriores, nas issues responsáveis por essas operações. A jornada independente de consulta depende da IAM-004 (#4), e os fluxos reais de vínculo dependem da evolução da ORG-003 (#23). Não confundir o aceite isolado de IAM-003 com o aceite integrado do acesso ao rol.
 
 A consulta à auditoria exige sessão válida e vínculo administrativo ativo na igreja consultada. Filtrar os eventos por igreja antes da paginação.
 
@@ -48,3 +48,7 @@ A mudança do contrato de auditoria permite `actorAccountId` nulo e acrescenta `
 ## Estado após revisão do plano
 
 T029 adaptou a concessão e retirada, e T028 verificou que o aviso ocorre antes da resposta de sucesso, após a transação concluir. A validação integrada do término de vínculo e das fichas permanece dependente das funcionalidades correspondentes. O aviso pode sinalizar perda de histórico, mas não o reconstrói.
+
+## Limite confirmado para IAM-003 em 2026-12-14
+
+A Issue #3 foi redefinida para aceitar concessão/retirada, autorização por igreja, negação a leitores e mantenedores, isolamento e auditoria sem exigir CRUD de fichas. T008 cobre o fluxo HTTP de concessão e auditoria; T016 cobre a decisão de autorização executando o callback somente após autorização e dentro da transação. Cadastro/correção de fichas e aplicação dessa fronteira em seus endpoints continuam como critérios das issues responsáveis por essas operações.

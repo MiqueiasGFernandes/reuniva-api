@@ -179,6 +179,18 @@ describe('roster maintenance and audit HTTP contract', () => {
     }
   });
 
+  it('refuses a grant by an administrator of another church without changing access or audit', async () => {
+    const { churchA, adminB, secretary } = context;
+    const before = await context.pool.query('SELECT * FROM roster_permissions');
+    const response = await fetch(maintenance(churchA, secretary.accountId), {
+      method: 'PUT',
+      headers: { Authorization: adminB.authorization },
+    });
+    expect(response.status).toBe(404);
+    expect((await context.pool.query('SELECT * FROM roster_permissions')).rows).toEqual(before.rows);
+    expect((await context.pool.query('SELECT * FROM roster_access_audit')).rowCount).toBe(0);
+  });
+
   it('hides the audit history from readers and administrators of other churches', async () => {
     const { churchA, adminB, reader } = context;
     for (const actor of [adminB, reader]) {

@@ -4,6 +4,8 @@
 
 **Objetivo** — A administração autoriza a secretaria a cadastrar e corrigir fichas do rol da própria igreja. [PRD do piloto da secretaria](../../docs/prd-piloto-secretaria.md#requisitos-e-critérios-de-aceite)
 
+**Limite da Issue IAM-003 (#3)** — O aceite desta Issue cobre a concessão e retirada da permissão, sua autorização por igreja, a recusa de delegação por quem só consulta ou mantém o rol e a auditoria. Não exige implementar fichas nem provar o CRUD. Cada operação real de consulta, cadastro ou correção deverá chamar a fronteira de autorização quando for entregue nas Issues responsáveis, incluindo [MEM-001 (#6)](https://github.com/MiqueiasGFernandes/reuniva-api/issues/6) e [ROL-003 (#12)](https://github.com/MiqueiasGFernandes/reuniva-api/issues/12). O critério do produto de que a secretaria consegue manter fichas será validado junto dessas operações.
+
 ## Clarifications
 
 ### Session 2026-12-08
