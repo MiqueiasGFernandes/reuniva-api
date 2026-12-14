@@ -12,6 +12,7 @@ export enum RosterAccessAction {
   Grant = 'grant',
   Revoke = 'revoke',
   MembershipEnd = 'membership_end',
+  MembershipRevoked = 'membership_revoked',
 }
 
 export interface ChangeRosterMaintenanceCommand {
@@ -31,7 +32,7 @@ export interface RosterAccessAuditEvent {
   actorAccountId: string | null;
   targetAccountId: string;
   action: RosterAccessAction;
-  capability: RosterCapability;
+  capability: RosterCapability | null;
   occurredAt: number;
 }
 

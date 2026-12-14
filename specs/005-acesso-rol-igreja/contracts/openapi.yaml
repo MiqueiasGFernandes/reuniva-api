@@ -135,10 +135,12 @@ components:
           format: uuid
         action:
           type: string
-          enum: [grant, revoke, membership_end]
+          enum: [grant, revoke, membership_end, membership_revoked]
         capability:
           type: string
-          enum: [read, maintenance]
+          nullable: true
+          enum: [read, maintenance, null]
+          description: Nulo exclusivamente para revogação administrativa do vínculo.
         occurredAt:
           type: string
           format: date-time

@@ -50,7 +50,7 @@ export async function startRosterAccessE2e({ migrations = true, realDesignation 
     const churchB = await createOrganization(adminB);
 
     if (migrations) {
-      for (const migration of ['003_create_organization_memberships.sql', '004_create_roster_access.sql', '006_roster_membership_end_audit.sql']) {
+      for (const migration of ['003_create_organization_memberships.sql', '004_create_roster_access.sql', '006_roster_membership_end_audit.sql', '007_organization_membership_revocation_audit.sql']) {
         await context.pool.query(await readFile(`database/migrations/${migration}`, 'utf8'));
       }
       for (const [organizationId, actor, isAdministrator] of [
@@ -64,8 +64,8 @@ export async function startRosterAccessE2e({ migrations = true, realDesignation 
         await context.pool.query(
           `INSERT INTO organization_memberships
            (id, organization_id, account_id, is_administrator, started_at)
-           VALUES ($1, $2, $3, $4, now())`,
-          [membershipId, organizationId, actor.accountId, isAdministrator],
+           VALUES ($1, $2, $3, $4, $5)`,
+          [membershipId, organizationId, actor.accountId, isAdministrator, new Date(context.clock.time)],
         );
         if (actor === reader) {
           await context.pool.query("INSERT INTO roster_permissions VALUES ($1, 'read')", [membershipId]);

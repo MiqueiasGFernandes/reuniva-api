@@ -36,18 +36,21 @@ describe('roster permission persistence', () => {
   });
 
   it('stores automatic membership endings and rejects inconsistent authors', async () => {
-    const insert = (actor: string | null, action: string) => context.pool.query(
+    const insert = (actor: string | null, action: string, capability: string | null = 'read') => context.pool.query(
       `INSERT INTO roster_access_audit
        (organization_id, actor_account_id, target_account_id, action, capability, occurred_at)
-       VALUES ($1, $2, $3, $4, 'read', now())`,
-      [context.churchA, actor, context.secretary.accountId, action],
+       VALUES ($1, $2, $3, $4, $5, now())`,
+      [context.churchA, actor, context.secretary.accountId, action, capability],
     );
     await insert(null, 'membership_end');
+    await insert(context.adminA.accountId, 'membership_revoked', null);
+    await expect(insert(null, 'membership_revoked', null)).rejects.toMatchObject({ code: '23514' });
+    await expect(insert(context.adminA.accountId, 'membership_revoked')).rejects.toMatchObject({ code: '23514' });
     await insert(context.adminA.accountId, 'grant');
     await expect(insert(null, 'grant')).rejects.toMatchObject({ code: '23514' });
     await expect(insert(context.adminA.accountId, 'membership_end')).rejects.toMatchObject({ code: '23514' });
     expect((await context.pool.query('SELECT action FROM roster_access_audit ORDER BY id')).rows)
-      .toEqual([{ action: 'membership_end' }, { action: 'grant' }]);
+      .toEqual([{ action: 'membership_end' }, { action: 'membership_revoked' }, { action: 'grant' }]);
   });
 
   it('records durable audit metadata and rolls back a permission if audit fails', async () => {
