@@ -19,6 +19,8 @@
 
 - Q: Quando o Reuniva emite um novo convite para o mesmo e-mail, o que deve acontecer com o link anterior se o Resend falhar no envio? → A: Preservar a validade do link anterior até o Resend aceitar o novo envio, respeitando o prazo original.
 
+- Q: Qual formato deve ser o padrão dos e-mails de convite neste piloto, inclusive no teste E2E live? → A: Texto simples com assunto e conteúdo de produção compartilhados entre produção e E2E; a mensagem live pode acrescentar um aviso de teste e usa link fictício.
+
 ## Cenários de usuário e testes
 
 ### US1 — Criar a conta e entrar (P1)
@@ -54,6 +56,7 @@ Uma pessoa sem conta precisa concluir o ingresso para poder iniciar uma sessão 
 - **FR-004** — Aplicar vínculo e permissão da igreja em cada operação protegida, mesmo com uma nova conta autenticada.
 - **FR-005** — Tratar a repetição da conclusão como o mesmo pedido enquanto o registro do convite estiver retido. Depois da exclusão, recusar a tentativa com a orientação genérica para convite indisponível. Pessoas homônimas conservam identidades distintas.
 - **FR-006** — Informar a etapa da falha por mensagens e registros operacionais, com exclusão de credenciais, tokens, dados pessoais sensíveis e filiação religiosa desses registros e mensagens.
+- **FR-007** — Enviar convites deste piloto em texto simples, usando o mesmo assunto e conteúdo da produção no fluxo e no E2E live. A mensagem live pode acrescentar aviso que identifique o ensaio.
 
 ### Entidades
 
@@ -75,7 +78,7 @@ Uma pessoa sem conta precisa concluir o ingresso para poder iniciar uma sessão 
 
 - O ingresso começa com convite individual emitido por operação controlada, inclusive para a primeira pessoa administradora. A pessoa convidada conclui o cadastro. A emissão pública fica fora do piloto.
 - A pessoa verifica o controle do e-mail com um link de uso único e define a senha antes de poder entrar por IAM-001. O link vence 24 horas após a emissão. Antes desse limite, a pessoa pode retomar a confirmação de um convite pendente. Após a expiração, a operação controlada pode emitir outro convite. Quem já tem conta pode usar o login habitual, com orientação genérica antes da autenticação.
-- Os testes automatizados usam e-mails sintéticos e banco descartável. A entrega inclui o envio do convite ao endereço informado para uma pessoa real pelo operador autorizado. O e-mail e a senha protegida servem à autenticação. Os dados mínimos do convite servem à emissão, verificação e identificação de reenvios. Excluir o registro do convite sete dias após a conclusão, expiração ou invalidação. A exclusão se aplica ao convite. A conta criada segue seu próprio ciclo de vida. O Resend envia os convites reais a partir de um remetente autorizado. Os testes automatizados simulam o envio.
+- Os testes automatizados usam identidades sintéticas e banco descartável. A entrega inclui o envio do convite ao endereço informado para uma pessoa real pelo operador autorizado. O e-mail e a senha protegida servem à autenticação. Os dados mínimos do convite servem à emissão, verificação e identificação de reenvios. Excluir o registro do convite sete dias após a conclusão, expiração ou invalidação. A exclusão se aplica ao convite. A conta criada segue seu próprio ciclo de vida. O Resend envia os convites reais a partir de um remetente autorizado. Os demais testes automatizados simulam o envio. O E2E live usa o caso de uso de produção, mas aponta o link para `reuniva.example.invalid`, acrescenta um aviso de teste e confirma o token somente na API isolada.
 
 ## Premissas e dependências
 

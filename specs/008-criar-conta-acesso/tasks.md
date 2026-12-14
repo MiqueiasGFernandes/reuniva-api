@@ -54,7 +54,7 @@ As tarefas abaixo partem da implementação existente e validam a revisão de va
 
 - T011 e T013 têm cobertura parcial. A confirmação repetida, a conta preexistente, duas identidades sintéticas distintas e a recusa entre contas nas rotas de organização foram exercitadas. Ficha isolada e leitura de fichas e contagens dependem da entrega de MEM-001 (#6) e das interfaces correspondentes.
 - T019 verifica concorrência pela API: ambas as confirmações recebem 204, há uma única conta persistida e o login subsequente funciona. A cobertura de persistência de T010 e a repetição sequencial já verificada em T011 são evidências complementares.
-- T018 depende de credencial e remetente Resend configurados, API acessível por HTTPS e caixa autorizada para o teste. O E2E opt-in `tests/e2e/identity/resend-delivery.e2e-spec.ts` percorre o caso de uso, a confirmação e o login locais com link fictício; T018 segue pendente da conferência de recebimento na caixa e da execução live autorizada.
+- T018 depende de credencial e remetente Resend configurados, API acessível por HTTPS e caixa autorizada para o teste. O E2E opt-in `tests/e2e/identity/resend-delivery.e2e-spec.ts` percorre o caso de uso, a confirmação e o login locais com link fictício; T018 segue pendente da execução prescrita pela CLI e da confirmação de recebimento na caixa.
 
 ## Dependências e estratégia
 
