@@ -61,7 +61,7 @@ describe('account invitations', () => {
     expect(html).toContain('<form hidden>');
     expect(html).toContain('Criar conta no Reuniva');
     expect(html).toContain('location.pathname');
-    expect(html).toContain("form-action 'none'");
+    expect(response.headers.get('content-security-policy')).toContain("form-action 'none'");
   });
 
   it('lets the recipient retry validation and authenticate only after confirming', async () => {
@@ -143,8 +143,8 @@ describe('account invitations', () => {
       expect((await confirm(failedCandidate)).status).toBe(410);
       await context.pool.query(
         `UPDATE identity_account_invitations SET created_at = now() - interval '2 minutes',
-             expires_at = now() + interval '22 hours',
-             reserved_until = now() - interval '1 second'
+             expires_at = now() + interval '23 hours 58 minutes',
+             reserved_until = now() - interval '1 minute'
          WHERE email = $1 AND published_at IS NULL`, [email],
       );
       const retry = await invite(email);
@@ -168,6 +168,16 @@ describe('account invitations', () => {
     expect((await login(email)).status).toBe(200);
     expect((await context.pool.query('SELECT id, password_hash FROM identity_accounts WHERE email = $1', [email])).rows)
       .toEqual(rows);
+  });
+
+  it('creates distinct identities for different invited email addresses', async () => {
+    const emails = ['namesake-one@example.test', 'namesake-two@example.test'];
+    for (const email of emails) expect((await confirm(await invite(email))).status).toBe(204);
+    const { rows } = await context.pool.query(
+      'SELECT id FROM identity_accounts WHERE email = ANY($1::text[])', [emails],
+    );
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((row: { id: string }) => row.id)).size).toBe(2);
   });
 
   it('keeps a newly created identity out of other churches', async () => {

@@ -25,7 +25,7 @@ npm run build
 node dist/module/identity/issue-account-invitation.cli.js
 ```
 
-O E2E do adaptador Resend é opt-in para evitar envios acidentais. Para validar a autenticação sem entregar mensagem real, configure `RESEND_E2E_FROM=Reuniva <onboarding@resend.dev>` e `RESEND_E2E_TO=delivered@resend.dev`, depois execute `RUN_RESEND_E2E=1 npm run test:e2e -- --runTestsByPath tests/e2e/identity/resend-delivery.e2e-spec.ts`. O fluxo para uma caixa real continua dependendo de remetente em domínio próprio verificado.
+O E2E live é opt-in. Ele usa o caso de uso de convite, PostgreSQL e API isolados, envia a mensagem pelo Resend, extrai o token apenas em memória e confirma o convite e o login pela API local. O e-mail recebido contém um domínio fictício em `reuniva.example.invalid`, indicado como tal; não aponta para uma conta ou serviço real. Configure `RESEND_E2E_FROM=Reuniva <onboarding@resend.dev>` e `RESEND_E2E_TO=delivered@resend.dev` para o teste de domínio do Resend, ou use uma caixa autorizada e remetente verificado. Execute `RUN_RESEND_E2E=1 npm run test:e2e -- --runTestsByPath tests/e2e/identity/resend-delivery.e2e-spec.ts`. O corpo inclui um identificador único para localizar a mensagem. O teste comprova aceite do provedor e o fluxo local de confirmação/login; a chegada à caixa deve ser conferida nela.
 
 A saída de sucesso confirma a aceitação pelo provedor e a efetivação local. Verifique o recebimento na caixa de teste e abra o convite. Em caso de falha, confira a etapa indicada. Uma tentativa inconclusiva mantém a reserva por até 60 segundos desde a emissão. Aguarde o fim da reserva antes de emitir novamente. O link anterior continua utilizável dentro de seu prazo original até que a troca seja efetivada.
 
@@ -47,3 +47,10 @@ A confirmação pública limita a 30 entradas válidas por IP em cada janela fix
 - Suítes direcionadas de convite e Resend: 16 testes passaram em 3 suítes.
 - Suíte completa com `npm test -- --testTimeout=120000`: 191 testes passaram em 34 suítes. Foi usado um limite maior após timeout na preparação do ambiente de testes.
 - Recebimento em caixa real e cenários que dependem da ficha de membro continuam pendentes conforme [tasks.md](tasks.md#verificações-pendentes).
+
+## Retomada da implementação em 2026-12-14
+
+- `npm run build` passou com Node.js 26.14.0.
+- A suíte E2E de convites passou: 10 testes em 1 suíte. Corrigimos a asserção de CSP para verificar o header HTTP e o fixture de reserva para manter a validade de exatamente 24 horas.
+- `npm test -- --testTimeout=120000` passou: 194 testes em 34 suítes; 1 suíte e 1 teste foram ignorados pela configuração existente.
+- T011 e T013 permanecem parciais porque não há operações de ficha/rol disponíveis nesta branch para verificar ficha isolada, consulta e contagem entre igrejas. T018 não foi executada: falta autorização explícita para enviar o convite real de teste, além de ambiente e caixa autorizados.
