@@ -2,7 +2,7 @@
 
 ## Identidade e autoridade
 
-**Decisão** Reutilizar validação da sessão de identidade e obter autoridade e vínculo atuais pela fronteira organizacional. **Motivo** O token identifica uma conta ativa, mas não atribui privilégios. O provider de primeira designação ainda retorna indisponibilidade. **Alternativa** Inferir autoridade do titular do cadastro ou da sessão, rejeitada por permitir privilégios implícitos e ignorar revogação.
+**Decisão** Reutilizar validação da sessão de identidade e obter autoridade e vínculo atuais pela fronteira organizacional. **Motivo** O token identifica uma conta ativa, mas não atribui privilégios. A primeira designação real está implementada na funcionalidade 002. **Alternativa** Inferir autoridade do titular do cadastro ou da sessão, rejeitada por permitir privilégios implícitos e ignorar revogação.
 
 ## Permissões
 
@@ -10,7 +10,7 @@
 
 ## Integridade e concorrência
 
-**Decisão** Atualizar permissão e auditoria na mesma transação e coordenar bloqueios com vínculo e operações protegidas. **Motivo** Evita sucesso sem evidência e alterações após revogação concorrente. **Alternativa** Log posterior como auditoria, rejeitada por poder falhar após o commit e por não ser histórico durável.
+**Decisão** Manter alteração e bloqueios na transação principal e isolar cada inserção de auditoria em savepoint; em falha recuperável, reverter ao savepoint, confirmar a alteração e emitir aviso após commit, sem repetição. **Motivo** Cumpre a decisão de manter o acesso atualizado apesar de falha do histórico; PostgreSQL exige recuperação explícita após erro SQL. Falhas de conexão, recuperação ou commit podem impedir a confirmação e não devem ser relatadas como sucesso. **Alternativas** Rollback integral, rejeitado pela decisão de produto; inserção depois do commit, rejeitada por ampliar a janela de perda. O aviso não substitui auditoria durável.
 
 ## Dependências
 
@@ -22,4 +22,8 @@ O responsável escolheu que a administração selecione no convite as permissõe
 
 Em 2026-12-11, o responsável escolheu convite da administração com aceite da pessoa para estabelecer o vínculo com a igreja. O vínculo fica ativo após o aceite. O convite será enviado por e-mail e poderá alcançar pessoas sem conta, que deverão criar uma conta antes do aceite. A conta usada para aceitar deve ter o e-mail convidado verificado. A entrega do convite e a verificação de titularidade do e-mail entram no planejamento. A dependência está documentada em [006-gestao-vinculos](../006-gestao-vinculos/spec.md); seu recorte de implementação atual entrega somente o esquema, conforme o [plano](../006-gestao-vinculos/plan.md).
 
-**Decisão** Usar PostgreSQL, NestJS e Jest existentes. O esquema real de vínculos está disponível na migration 003 e o de permissões e auditoria na migration 004. Os fluxos de gestão de vínculos, a primeira designação, a concessão independente de consulta e as operações de fichas continuam pendentes, conforme o [estado de validação](quickstart.md#verificação-da-retomada-em-2026-12-14). **Alternativa** Providers fictícios em produção, rejeitada porque não garantem isolamento nem habilitam a jornada real.
+**Decisão** Usar PostgreSQL, NestJS e Jest existentes. O esquema real de vínculos está disponível na migration 003 e o de permissões e auditoria na migration 004. Os fluxos de gestão de vínculos, a concessão independente de consulta e as operações de fichas continuam pendentes, conforme o [estado de validação](quickstart.md#verificação-da-retomada-em-2026-12-14). **Alternativa** Providers fictícios em produção, rejeitada porque não garantem isolamento nem habilitam a jornada real.
+
+## Encerramento automático auditado
+
+**Decisão** Registrar um evento por capacidade ativa encerrada, com ação `membership_end` e autor nulo, em savepoint na transação que encerra o vínculo; uma falha recuperável gera aviso após commit, sem impedir o encerramento nem nova tentativa. **Motivo** Preserva motivo, pessoa, igreja e instante sem atribuir uma ação automática a uma pessoa. **Alternativa** Reutilizar `revoke`, rejeitada por ocultar o motivo e confundir a autoria. A migration 004 exige autor não nulo e aceita apenas `grant` e `revoke`; uma nova migration versionada deve atualizar essas restrições e preservar eventos existentes.

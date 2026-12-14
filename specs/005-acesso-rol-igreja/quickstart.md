@@ -2,9 +2,11 @@
 
 Após implementação e integração das dependências listadas no [plano](plan.md), use Node indicado em `.nvmrc`, `npm ci` e dados sintéticos. Inicie PostgreSQL com `docker compose -f docker-compose.yml up -d --wait`. Execute `npm run build`, `npm run test:unit`, `npm run test:integration` e `npm run test:e2e`. Encerre o banco com `docker compose -f docker-compose.yml down`.
 
-Os testes devem preparar duas igrejas, contas com sessões válidas, vínculos ativos, autoridade administrativa em A e consulta independente quando necessária. Verifique concessão, consulta e manutenção em A, correção de ficha criada por outra pessoa, recusa de concessão por pessoa com acesso de consulta inclusive a si própria, e ausência de acesso ou divulgação de existência em B. Retire manutenção e confirme recusa imediata de escrita, manutenção de consulta somente quando concedida separadamente e histórico de concessão e retirada com os cinco elementos. Confira repetição, falha de auditoria e concorrência. Após perda e restabelecimento do vínculo, confirme que consulta e manutenção exigem nova concessão para recuperar o acesso correspondente.
+Os testes devem preparar duas igrejas, contas com sessões válidas, vínculos ativos, autoridade administrativa em A e consulta independente quando necessária. Verifique concessão, consulta e manutenção em A, correção de ficha criada por outra pessoa, recusa de concessão por pessoa com acesso de consulta e recusa de concessão ou retirada da própria manutenção por administrador, e ausência de acesso ou divulgação de existência em B. Retire manutenção e confirme recusa imediata de escrita, manutenção de consulta somente quando concedida separadamente e histórico de concessão e retirada com os cinco elementos. Confira repetição e concorrência. Para concessão e retirada, simule falha recuperável de auditoria e confirme estado persistido, aviso após commit e ausência de nova tentativa; confirme que falha do commit não retorna sucesso. Após perda e restabelecimento do vínculo, confirme que consulta e manutenção exigem nova concessão para recuperar o acesso correspondente. Confira um evento `membership_end` por capacidade encerrada, com autor nulo, igreja, pessoa e instante; simule falha recuperável da auditoria e confirme que vínculo e permissões são encerrados, com aviso após commit e sem nova tentativa. Confirme que falha do commit principal não relata sucesso.
 
 Antes das dependências reais estarem disponíveis, fixtures isoladas permitem validar contratos e persistência, mas não comprovam a jornada integrada de cadastro e correção de fichas.
+
+Os registros abaixo descrevem execuções históricas; as expectativas atuais são as do guia acima.
 
 ## Estado da preparação em 2026-12-08
 
@@ -100,3 +102,11 @@ como concluídas com base apenas nessa entrega. Próximo marco de desbloqueio:
 planejar a evolução da 006 além do esquema aprovado, preservando suas regras de
 encerramento e a integração transacional de permissões. O recorte ampliado ainda
 precisa passar pelos gates correspondentes; não foi implementado nesta rodada.
+
+## Implementação parcial da revisão de acesso
+
+O administrador não pode conceder ou retirar a própria manutenção; o teste HTTP confirmou a falha anterior e passou após a correção. A migration 006 e os tipos de auditoria aceitam `membership_end` com autor nulo e impedem autoria inconsistente. A leitura HTTP de um evento sintético foi verificada. Build e suíte completa passaram: 167 testes em 30 suítes. A geração transacional do evento permanece dependente do fluxo real de encerramento de vínculo; T025 e T027 continuam pendentes de sua cobertura completa e integração.
+
+## Validação da falha de auditoria em 2026-12-14
+
+Concessão e retirada foram testadas com falha recuperável de auditoria: a mudança persiste, há aviso e não ocorre nova tentativa. Falha no commit principal não retorna sucesso. `npm run build` passou e `npm test` aprovou 170 testes em 30 suítes. Encerramento real de vínculo e operações reais de fichas continuam pendentes de suas dependências.

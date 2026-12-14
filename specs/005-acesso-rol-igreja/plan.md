@@ -1,16 +1,16 @@
 # Plano de implementação — Acesso ao rol da igreja
 
-**Branch** `feature/005-acesso-rol-igreja` · **Data** 2026-12-08 · **Especificação** [spec.md](spec.md)
+**Branch** `005-acesso-rol-igreja` · **Data** 2026-12-08 · **Especificação** [spec.md](spec.md)
 
 ## Summary
 
-Permitir que a administração conceda e retire manutenção do rol, com consulta incluída enquanto a permissão estiver ativa. Autorizar cada operação por sessão, vínculo ativo e permissões da igreja. Registrar alterações de permissão e auditoria atomicamente, preservando consulta independente após a retirada.
+Permitir que a administração conceda e retire manutenção do rol, com consulta incluída enquanto a permissão estiver ativa. Autorizar cada operação por sessão, vínculo ativo e permissões da igreja. Registrar a auditoria quando possível, sem impedir a alteração de acesso se o registro falhar; emitir aviso sem nova tentativa e preservar consulta independente após a retirada.
 
 ## Technical Context
 
 TypeScript 5.9.3, Node.js 26.14.0, NestJS 12.6.3, PostgreSQL com `pg`, migrations SQL e Jest. A API usa `/api/v1`, sessão Bearer e erros Problem Details. Não há meta de volume ou latência definida. Reutilizar autenticação de sessão e padrões de transação existentes, sem novas dependências.
 
-A primeira designação administrativa ainda usa provider indisponível em produção. As migrations 003 e 004 agora fornecem vínculos, permissões e auditoria. As operações reais de fichas continuam pendentes. O esquema de vínculos está disponível; a entrega efetiva ainda depende da primeira designação, dos fluxos de gestão de vínculos e, para comprovar cadastro e correção, das operações de fichas. O desenho dessas funcionalidades permanece nos respectivos escopos. Fixtures sintéticas podem validar a fronteira desta funcionalidade, sem representar uma jornada integrada concluída.
+A primeira designação administrativa já está implementada pela funcionalidade 002. As migrations 003 e 004 agora fornecem vínculos, permissões e auditoria. As operações reais de fichas continuam pendentes. O esquema de vínculos está disponível; a entrega efetiva ainda depende dos fluxos de gestão de vínculos e, para comprovar cadastro e correção, das operações de fichas. O desenho dessas funcionalidades permanece nos respectivos escopos. Fixtures sintéticas podem validar a fronteira desta funcionalidade, sem representar uma jornada integrada concluída.
 
 ## Constitution Check
 
@@ -18,7 +18,7 @@ A primeira designação administrativa ainda usa provider indisponível em produ
 |---|---|
 | Arquitetura | Aprovado no desenho. Casos de uso e domínio com portas, adapters HTTP e PostgreSQL, sem duplicar identidade. |
 | Segurança e privacidade | Aprovado no desenho. Negação por padrão, validação atual de sessão, vínculo e autorização na igreja; auditoria sem conteúdo das fichas. |
-| Integridade | Aprovado no desenho. Mudança e auditoria na mesma transação, unicidade e serialização contra retirada e perda de vínculo. |
+| Integridade | Aprovado no desenho. Alteração principal transacional, auditoria isolada por savepoint, unicidade e serialização contra retirada e perda de vínculo. Falhas recuperáveis de auditoria geram aviso após o commit; falha da transação principal não produz sucesso. |
 | TDD e qualidade | Aprovado como plano. E2E para jornadas e isolamento, integração para concorrência e persistência. Fluxo integrado depende das funcionalidades citadas. |
 
 ## Project Structure
@@ -31,12 +31,18 @@ A primeira designação administrativa ainda usa provider indisponível em produ
 
 ## Design
 
-A sessão identifica a conta e nunca fornece, sozinha, autoridade organizacional. Para cada comando, validar sessão, vínculo ativo e autoridade administrativa na organização solicitada. Operações de rol devem consultar a autorização vigente em sua própria transação, incluindo vínculo ativo. A permissão de manutenção concede leitura e escrita; consulta independente permanece após sua retirada. A autoridade administrativa não concede leitura do rol implicitamente, conforme ORG-002.
+A sessão identifica a conta e nunca fornece, sozinha, autoridade organizacional. Para cada comando, validar sessão, vínculo ativo e autoridade administrativa na organização solicitada; recusar concessão ou retirada da própria permissão, conforme FR-001. A implementação atual verifica essa distinção. Operações de rol devem consultar a autorização vigente em sua própria transação, incluindo vínculo ativo. A permissão de manutenção concede leitura e escrita; consulta independente permanece após sua retirada. A autoridade administrativa não concede leitura do rol implicitamente, conforme ORG-002.
 
-Concessão e retirada são idempotentes: repetição sem mudança de estado retorna sucesso sem novo evento de auditoria. Uma mudança efetiva e sua auditoria devem confirmar ou falhar juntas. O término do vínculo encerra as permissões de consulta e manutenção, e um novo vínculo exige nova concessão para recuperar o acesso. Usar bloqueios transacionais em ordem consistente com os fluxos de identidade e vínculo para impedir que uma operação autorizada use vínculo ou permissão revogada concorrentemente. Negar por padrão se a integração necessária estiver indisponível. O acesso cruzado não pode revelar existência de fichas.
+Concessão e retirada são idempotentes: repetição sem mudança de estado retorna sucesso sem novo evento de auditoria. Uma mudança efetiva tenta registrar auditoria em savepoint na transação principal; se a inserção falhar e a transação puder ser recuperada, reverter ao savepoint, concluir a alteração e emitir aviso após o commit, sem nova tentativa. Se conexão, recuperação do savepoint ou commit falharem, não afirmar que a mudança foi confirmada. O término do vínculo encerra as permissões de consulta e manutenção atomicamente com o vínculo e tenta registrar um evento por permissão encerrada, isolando cada falha de auditoria; um novo vínculo exige nova concessão para recuperar o acesso. A integração depende do futuro fluxo de encerramento da 006. Usar bloqueios transacionais em ordem consistente com os fluxos de identidade e vínculo para impedir que uma operação autorizada use vínculo ou permissão revogada concorrentemente. Negar por padrão se a integração necessária estiver indisponível. O acesso cruzado não pode revelar existência de fichas.
 
 ## Dependências e limites de aceitação
 
-A integração real exige primeira designação e fluxos de gestão de vínculos, ainda ausentes, além de implementação de fichas para comprovar a jornada completa. Concessão de consulta e gestão de vínculos são dependências separadas. Os testes de autorização podem preparar vínculos e consulta diretamente em ambiente isolado. A implementação não está concluída para aceite integrado enquanto essas dependências não existirem e os cenários completos não passarem.
+A integração real exige fluxos de gestão de vínculos, ainda ausentes, além de implementação de fichas para comprovar a jornada completa. Concessão de consulta e gestão de vínculos são dependências separadas. Os testes de autorização podem preparar vínculos e consulta diretamente em ambiente isolado. A implementação não está concluída para aceite integrado enquanto essas dependências não existirem e os cenários completos não passarem.
 
 A consulta à auditoria exige sessão válida e vínculo administrativo ativo na igreja consultada. Filtrar os eventos por igreja antes da paginação.
+
+A mudança do contrato de auditoria permite `actorAccountId` nulo e acrescenta `membership_end`; consumidores existentes devem ser adaptados. O fluxo real de encerramento ainda não existe: sua futura implementação deve aplicar o encerramento transacional e a tentativa de auditoria em todos os caminhos de término autorizados. O aviso não contém dados pessoais de fichas nem substitui o histórico.
+
+## Estado após revisão do plano
+
+As tarefas T028 e T029 concluíram os testes e a adaptação da concessão e retirada para a nova regra de falha de auditoria. A validação integrada do término de vínculo e das fichas permanece dependente das funcionalidades correspondentes. O aviso pode sinalizar perda de histórico, mas não o reconstrói.

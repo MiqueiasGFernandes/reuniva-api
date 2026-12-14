@@ -50,7 +50,7 @@ export async function startRosterAccessE2e({ migrations = true, realDesignation 
     const churchB = await createOrganization(adminB);
 
     if (migrations) {
-      for (const migration of ['003_create_organization_memberships.sql', '004_create_roster_access.sql']) {
+      for (const migration of ['003_create_organization_memberships.sql', '004_create_roster_access.sql', '006_roster_membership_end_audit.sql']) {
         await context.pool.query(await readFile(`database/migrations/${migration}`, 'utf8'));
       }
       for (const [organizationId, actor, isAdministrator] of [

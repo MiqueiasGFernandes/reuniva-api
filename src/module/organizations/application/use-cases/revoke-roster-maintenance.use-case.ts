@@ -18,14 +18,15 @@ export class RevokeRosterMaintenanceUseCase implements IRevokeRosterMaintenanceU
   ) {}
 
   async execute(command: ChangeRosterMaintenanceCommand): Promise<void> {
-    const changed = await this.administration.execute(command, async (transaction, actorAccountId, target) => {
+    const result = await this.administration.execute(command, async (transaction, actorAccountId, target) => {
       if (!target) throw new RosterAccessError('notFound');
       const capabilities = await this.access.findCapabilities(transaction, target.id);
       const permission = new RosterAccessEntity(capabilities);
-      if (!permission.requiresMaintenanceChange(RosterAccessAction.Revoke)) return false;
+      if (!permission.requiresMaintenanceChange(RosterAccessAction.Revoke)) return { changed: false, audited: true };
       const changed = await this.access.revokeCapability(transaction, target.id, RosterCapability.Maintenance);
+      let audited = true;
       if (changed) {
-        await this.access.appendAuditEvent(transaction, {
+        audited = await this.access.appendAuditEvent(transaction, {
           organizationId: command.organizationId,
           actorAccountId,
           targetAccountId: command.targetAccountId,
@@ -34,9 +35,12 @@ export class RevokeRosterMaintenanceUseCase implements IRevokeRosterMaintenanceU
           occurredAt: await this.clock.now(transaction),
         });
       }
-      return changed;
+      return { changed, audited };
     });
-    if (changed) this.logger.log({ context: RevokeRosterMaintenanceUseCase.name,
+    if (!result.audited) this.logger.warn({ context: RevokeRosterMaintenanceUseCase.name,
+      event: 'roster_access_audit_failed', message: 'Não foi possível registrar a auditoria de acesso ao rol.',
+    });
+    if (result.changed) this.logger.log({ context: RevokeRosterMaintenanceUseCase.name,
       event: 'roster_maintenance_revoke',
       message: 'Permissão de manutenção do rol retirada.',
     });

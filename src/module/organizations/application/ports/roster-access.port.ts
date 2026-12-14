@@ -31,7 +31,7 @@ export interface IRosterAccessPort {
     membershipId: string,
     capability: RosterCapability,
   ): Promise<boolean>;
-  appendAuditEvent(transaction: RegistrationTransaction, event: RosterAccessAuditEvent): Promise<void>;
+  appendAuditEvent(transaction: RegistrationTransaction, event: RosterAccessAuditEvent): Promise<boolean>;
   listAuditEvents(
     transaction: RegistrationTransaction,
     organizationId: string,

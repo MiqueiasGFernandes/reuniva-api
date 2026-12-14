@@ -24,6 +24,7 @@ export class AccessRosterAdministrationUseCase implements IAccessRosterAdministr
   ): Promise<T> {
     const actorAccountId = await this.identity.authenticate(command.authorization);
     if (!actorAccountId) throw new RosterAccessError('unauthorized');
+    if (command.targetAccountId === actorAccountId) throw new RosterAccessError('notFound');
     const result = await this.access.transaction(async transaction => {
       const accountIds = [...new Set([actorAccountId, command.targetAccountId ?? actorAccountId])].sort();
       const memberships = new Map<string, RosterMembership>();

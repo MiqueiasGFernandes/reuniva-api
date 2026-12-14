@@ -22,7 +22,7 @@ paths:
         $ref: '#/components/requestBodies/empty'
       responses:
         '204':
-          description: Estado aplicado, incluindo repetição sem mudança
+          description: Estado aplicado, incluindo repetição sem mudança; falha recuperável de auditoria não impede a alteração
         '400':
           $ref: '#/components/responses/problem'
         '401':
@@ -35,7 +35,7 @@ paths:
         $ref: '#/components/requestBodies/empty'
       responses:
         '204':
-          description: Estado aplicado, incluindo repetição sem mudança
+          description: Estado aplicado, incluindo repetição sem mudança; falha recuperável de auditoria não impede a alteração
         '400':
           $ref: '#/components/responses/problem'
         '401':
@@ -128,12 +128,14 @@ components:
         actorAccountId:
           type: string
           format: uuid
+          nullable: true
+          description: Nulo exclusivamente para encerramento automático por término do vínculo.
         targetAccountId:
           type: string
           format: uuid
         action:
           type: string
-          enum: [grant, revoke]
+          enum: [grant, revoke, membership_end]
         capability:
           type: string
           enum: [read, maintenance]

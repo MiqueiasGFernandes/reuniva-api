@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { APPLICATION_LOGGER, type IApplicationLoggerPort } from '../../src/application/ports/logger.port';
 import { startRosterAccessE2e } from '../setup/roster-access.fixture';
 
 describe('roster permission persistence', () => {
@@ -32,6 +33,21 @@ describe('roster permission persistence', () => {
       .rejects.toMatchObject({ code: '23503' });
     await expect(context.pool.query("INSERT INTO roster_permissions VALUES ($1, 'admin')", [membershipId]))
       .rejects.toMatchObject({ code: '23514' });
+  });
+
+  it('stores automatic membership endings and rejects inconsistent authors', async () => {
+    const insert = (actor: string | null, action: string) => context.pool.query(
+      `INSERT INTO roster_access_audit
+       (organization_id, actor_account_id, target_account_id, action, capability, occurred_at)
+       VALUES ($1, $2, $3, $4, 'read', now())`,
+      [context.churchA, actor, context.secretary.accountId, action],
+    );
+    await insert(null, 'membership_end');
+    await insert(context.adminA.accountId, 'grant');
+    await expect(insert(null, 'grant')).rejects.toMatchObject({ code: '23514' });
+    await expect(insert(context.adminA.accountId, 'membership_end')).rejects.toMatchObject({ code: '23514' });
+    expect((await context.pool.query('SELECT action FROM roster_access_audit ORDER BY id')).rows)
+      .toEqual([{ action: 'membership_end' }, { action: 'grant' }]);
   });
 
   it('records durable audit metadata and rolls back a permission if audit fails', async () => {
@@ -72,14 +88,32 @@ describe('roster maintenance transactions through HTTP', () => {
     });
   }
 
-  it('rolls back the grant when audit persistence fails', async () => {
-    await context.pool.query(`CREATE FUNCTION reject_roster_audit() RETURNS trigger LANGUAGE plpgsql AS $$
-      BEGIN RAISE EXCEPTION 'Synthetic audit failure'; END; $$;
+  it.each(['PUT', 'DELETE'])('keeps %s when audit persistence fails and logs a warning', async method => {
+    if (method === 'DELETE') expect((await change('PUT')).status).toBe(204);
+    await context.pool.query('DELETE FROM roster_access_audit');
+    await context.pool.query(`CREATE SEQUENCE audit_attempts;
+      CREATE FUNCTION reject_roster_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN PERFORM nextval('audit_attempts'); RAISE EXCEPTION 'Synthetic audit failure'; END; $$;
       CREATE TRIGGER reject_roster_audit BEFORE INSERT ON roster_access_audit
       FOR EACH ROW EXECUTE FUNCTION reject_roster_audit()`);
-    expect((await change('PUT')).status).toBe(500);
+    const warning = jest.spyOn(context.app.get<IApplicationLoggerPort>(APPLICATION_LOGGER), 'warn');
+    expect((await change(method)).status).toBe(204);
     const permissions = await context.pool.query("SELECT * FROM roster_permissions WHERE capability = 'maintenance'");
-    expect(permissions.rowCount).toBe(0);
+    expect(permissions.rowCount).toBe(method === 'PUT' ? 1 : 0);
+    expect((await context.pool.query('SELECT * FROM roster_access_audit')).rowCount).toBe(0);
+    expect(warning).toHaveBeenCalledTimes(1);
+    expect((await context.pool.query('SELECT last_value FROM audit_attempts')).rows[0].last_value).toBe('1');
+    expect(JSON.stringify(warning.mock.calls)).not.toContain(context.secretary.accountId);
+    warning.mockRestore();
+  });
+
+  it('does not report success when the main transaction fails at commit', async () => {
+    await context.pool.query(`CREATE FUNCTION reject_permission_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'Synthetic commit failure'; END; $$;
+      CREATE CONSTRAINT TRIGGER reject_permission_commit AFTER INSERT ON roster_permissions
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION reject_permission_commit()`);
+    expect((await change('PUT')).status).toBe(500);
+    expect((await context.pool.query("SELECT * FROM roster_permissions WHERE capability = 'maintenance'")).rowCount).toBe(0);
     expect((await context.pool.query('SELECT * FROM roster_access_audit')).rowCount).toBe(0);
   });
 

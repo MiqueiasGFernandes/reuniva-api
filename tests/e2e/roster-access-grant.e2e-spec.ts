@@ -23,6 +23,52 @@ describe('roster maintenance and audit HTTP contract', () => {
     expect(registration.status).toBe(200);
   });
 
+  it('rejects administrators changing their own maintenance without changing permissions or audit', async () => {
+    const { churchA, adminA } = context;
+    const headers = { Authorization: adminA.authorization };
+    const before = await context.pool.query('SELECT * FROM roster_permissions');
+    for (const method of ['PUT', 'DELETE']) {
+      const response = await fetch(maintenance(churchA, adminA.accountId), { method, headers });
+      expect(response.status).toBe(404);
+    }
+    expect((await context.pool.query('SELECT * FROM roster_permissions')).rows).toEqual(before.rows);
+    expect((await context.pool.query('SELECT * FROM roster_access_audit')).rowCount).toBe(0);
+  });
+
+  it('returns automatic membership endings in the church audit', async () => {
+    const { churchA, adminA, secretary } = context;
+    await context.pool.query(
+      `INSERT INTO roster_access_audit
+       (organization_id, actor_account_id, target_account_id, action, capability, occurred_at)
+       VALUES ($1, NULL, $2, 'membership_end', 'read', now())`,
+      [churchA, secretary.accountId],
+    );
+    const response = await fetch(audit(churchA), { headers: { Authorization: adminA.authorization } });
+    expect(response.status).toBe(200);
+    expect((await response.json()).items).toEqual([expect.objectContaining({
+      organizationId: churchA, actorAccountId: null, targetAccountId: secretary.accountId,
+      action: 'membership_end', capability: 'read', occurredAt: expect.stringMatching(/Z$/),
+    })]);
+  });
+
+  it('applies grants and withdrawals when audit recording fails', async () => {
+    const { churchA, adminA, secretary } = context;
+    const headers = { Authorization: adminA.authorization };
+    await context.pool.query(`CREATE FUNCTION reject_roster_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'Synthetic audit failure'; END; $$;
+      CREATE TRIGGER reject_roster_audit BEFORE INSERT ON roster_access_audit
+      FOR EACH ROW EXECUTE FUNCTION reject_roster_audit()`);
+    for (const method of ['PUT', 'DELETE']) {
+      expect((await fetch(maintenance(churchA, secretary.accountId), { method, headers })).status).toBe(204);
+      const result = await context.pool.query(`SELECT p.capability FROM roster_permissions p
+        JOIN organization_memberships m ON m.id = p.membership_id
+        WHERE m.account_id = $1 AND p.capability = 'maintenance'`, [secretary.accountId]);
+      expect(result.rowCount).toBe(method === 'PUT' ? 1 : 0);
+    }
+    const history = await fetch(audit(churchA), { headers });
+    expect((await history.json()).items).toEqual([]);
+  });
+
   it('records one grant and one withdrawal for repeated requests from the administrator', async () => {
     const { churchA, adminA, secretary } = context;
     const headers = { Authorization: adminA.authorization };

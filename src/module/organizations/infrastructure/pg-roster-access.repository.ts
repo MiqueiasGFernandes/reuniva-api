@@ -45,14 +45,24 @@ export class PgRosterAccessRepository implements IRosterAccessPort {
     return result.rowCount === 1;
   }
 
-  async appendAuditEvent(transaction: RegistrationTransaction, event: RosterAccessAuditEvent): Promise<void> {
-    await PgTransaction.clientFor(transaction).query(
-      `INSERT INTO roster_access_audit
-       (organization_id, actor_account_id, target_account_id, action, capability, occurred_at)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [event.organizationId, event.actorAccountId, event.targetAccountId, event.action,
-        event.capability, new Date(event.occurredAt)],
-    );
+  async appendAuditEvent(transaction: RegistrationTransaction, event: RosterAccessAuditEvent): Promise<boolean> {
+    const client = PgTransaction.clientFor(transaction);
+    await client.query('SAVEPOINT roster_access_audit');
+    try {
+      await client.query(
+        `INSERT INTO roster_access_audit
+         (organization_id, actor_account_id, target_account_id, action, capability, occurred_at)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [event.organizationId, event.actorAccountId, event.targetAccountId, event.action,
+          event.capability, new Date(event.occurredAt)],
+      );
+    } catch {
+      await client.query('ROLLBACK TO SAVEPOINT roster_access_audit');
+      await client.query('RELEASE SAVEPOINT roster_access_audit');
+      return false;
+    }
+    await client.query('RELEASE SAVEPOINT roster_access_audit');
+    return true;
   }
 
   async listAuditEvents(transaction: RegistrationTransaction, organizationId: string, cursor?: string) {
