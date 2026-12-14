@@ -2,6 +2,8 @@
 
 **Branch** `005-acesso-rol-igreja` · **Data** 2026-12-08 · **Especificação** [spec.md](spec.md)
 
+**Issues relacionadas consultadas em 2026-12-14** — [IAM-003 (#3), manutenção](https://github.com/MiqueiasGFernandes/reuniva-api/issues/3), [IAM-004 (#4), consulta independente](https://github.com/MiqueiasGFernandes/reuniva-api/issues/4), [IAM-005 (#5), revogação](https://github.com/MiqueiasGFernandes/reuniva-api/issues/5), [ROL-001 (#6), cadastro de ficha](https://github.com/MiqueiasGFernandes/reuniva-api/issues/6), [ROL-003 (#12), consulta do rol](https://github.com/MiqueiasGFernandes/reuniva-api/issues/12) e [ORG-003 (#23), vínculo](https://github.com/MiqueiasGFernandes/reuniva-api/issues/23). As Issues #3/#4/#5/#6/#12 têm critérios próprios e mantêm seu escopo; a #23 é dependência de vínculo cujo marco entregue contém somente o esquema. A conferência deve ser repetida ao retomar cada Issue.
+
 ## Summary
 
 Permitir que a administração conceda e retire manutenção do rol, com consulta incluída enquanto a permissão estiver ativa. Autorizar cada operação por sessão, vínculo ativo e permissões da igreja. Registrar a auditoria quando possível, sem impedir a alteração de acesso se o registro falhar; emitir aviso sem nova tentativa e preservar consulta independente após a retirada.

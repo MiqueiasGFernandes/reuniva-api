@@ -41,6 +41,14 @@ nomes de arquivo, caminhos fora do índice ou quando o MCP estiver indisponível
   a tarefa envolver um serviço específico. Envios e publicações externas exigem autorização explícita.
   Busque apenas a skill do serviço necessário; não carregue o catálogo inteiro na conversa.
 
+## Conferência de issues e escopo
+
+- As Issues abertas deste repositório são a fonte de verdade do backlog e o Tasklog do desenvolvimento. Antes de planejar, retomar ou ampliar uma feature, consulte as Issues pertinentes e suas dependências; não use `tasks.md`, memória de conversa ou código como substituto do estado atual da Issue.
+- Para iniciar ou retomar uma Issue, obtenha pela API do GitHub seu número, título, estado, labels, descrição completa, critérios de aceite, dependências, comentários e relações com PRs. Passe a descrição e os critérios originais como entrada do `$speckit-specify`; preserve na spec o link e número da Issue e rastreie cada critério sem inventar escopo. Se a API/conector estiver indisponível, registre a limitação e não alegue sincronização.
+- Antes de sugerir escopo adicional, procure Issues existentes que já sejam donas da funcionalidade. Se faltar Issue responsável, descreva a lacuna e proponha a criação/ajuste; não mova trabalho entre Issues implicitamente.
+- Durante o desenvolvimento, acompanhe continuamente o estado da Issue e mantenha spec, plano, tasks e branch alinhados. Prepare as atualizações de status/tasklist conforme tarefas forem concluídas, bloqueadas ou descobertas; só escreva na Issue ou no PR quando a autorização do usuário para essa escrita externa estiver presente. Antes de declarar conclusão, releia critérios, evidências e dependências; não feche Issue antes dos critérios estarem demonstrados e do fluxo de integração aplicável estar concluído.
+- Prefira campos de projeto/Tasklist/sub-issues nativos do GitHub. Se não existirem ou não forem acessíveis, mantenha `tasks.md` como detalhamento técnico subordinado à Issue e registre ali o link e o mapeamento Issue → tarefas; não crie um segundo backlog concorrente.
+
 ## Da especificação à implementação
 
 - Para uma funcionalidade nova, siga o [fluxo do Spec Kit](../.specify/workflows/speckit/workflow.yml):
@@ -49,3 +57,5 @@ nomes de arquivo, caminhos fora do índice ou quando o MCP estiver indisponível
   O fluxo exige aprovação da especificação antes do plano e do plano antes das tarefas;
   respeite esses gates e decisões já aprovadas. Se uma skill não aparecer no catálogo da sessão,
   consulte seu `SKILL.md` em `.agents/skills/speckit-<etapa>/` a partir da raiz e siga suas instruções.
+- A unidade padrão de trabalho é uma Issue por spec e uma branch `feature/<numero>-<slug>` por Issue. A spec nasce da descrição atual da Issue; o plano define implementação e dependências; `tasks.md` detalha o Tasklog da Issue. Registre o número/link da Issue em `spec.md` e `plan.md` e mantenha referências bidirecionais quando atualizar artefatos.
+- Não combine Issues independentes numa mesma spec/branch. Issues dependentes podem ter specs distintas e branches distintas, implementadas na ordem do grafo de dependências. Uma integração transversal só entra em uma Issue dona explicitamente, com critérios de aceite registrados; caso contrário, abra/proponha Issue própria após conferir o backlog.

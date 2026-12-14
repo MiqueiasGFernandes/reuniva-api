@@ -2,6 +2,8 @@
 
 **Entradas**: [especificação](spec.md), [plano](plan.md), [modelo](data-model.md), [contrato](contracts/access.md), [pesquisa](research.md) e [validação](quickstart.md).
 
+**Issue/Tasklog**: Issues relacionadas e seus limites estão mapeados no [plano](plan.md). Este arquivo detalha tarefas técnicas subordinadas; confira e sincronize os estados com as Issues antes de retomar ou concluir trabalho.
+
 A Constituição exige TDD e cenários E2E para regras de negócio. Escreva cada teste antes da implementação correspondente e confirme que falha pelo motivo esperado.
 
 ## Fase 1 — Preparação
@@ -38,7 +40,7 @@ Ordem de execução (IDs estáveis): após T003, T004 e T007, antecipar os cená
 - [X] T023 [US1] Acrescentar em `tests/e2e/roster-access-grant.e2e-spec.ts` testes que recusam concessão e retirada da própria manutenção por administrador, sem alteração de permissão ou auditoria, com resposta 404 uniforme; confirmar falha antes de T024.
 - [X] T024 [US1] Após T023, rejeitar alvo igual ao ator em `src/module/organizations/application/use-cases/access-roster-administration.use-case.ts`, preservando as demais verificações e o contrato de `specs/005-acesso-rol-igreja/contracts/access.md`.
 - [ ] T025 [US1] Acrescentar em `tests/integration/roster-access-transaction.integration-spec.ts` e `tests/e2e/roster-access-grant.e2e-spec.ts` testes para eventos `membership_end`, autor nulo, histórico paginado, isolamento e preservação dos eventos anteriores; simular falha recuperável de auditoria e verificar encerramento efetivo, aviso após commit e ausência de nova tentativa; testar também falha da transação principal; confirmar falha esperada antes da integração de T020; a parte de esquema já precedeu T026. Os testes do término real aguardam o fluxo da funcionalidade 006.
-- [X] T026 [US1] Após os testes de esquema de T025, criar migration posterior a `database/migrations/005_create_first_administrators.sql` em `database/migrations/`, preservando dados: ação `grant`, `revoke` ou `membership_end`; autor obrigatório em concessões e retiradas e nulo no encerramento automático; capacidade `read` ou `maintenance`, igreja, pessoa afetada e instante obrigatórios.
+- [X] T026 [US1] Após os testes de esquema de T025, criar `database/migrations/006_roster_membership_end_audit.sql`, posterior a `database/migrations/005_create_first_administrators.sql`, preservando dados: ação `grant`, `revoke` ou `membership_end`; autor obrigatório em concessões e retiradas e nulo no encerramento automático; capacidade `read` ou `maintenance`, igreja, pessoa afetada e instante obrigatórios.
 - [ ] T027 [US1] Após T026, adaptar `src/module/organizations/application/ports/roster-access.port.ts`, `src/module/organizations/infrastructure/pg-roster-access.repository.ts` e `src/module/organizations/presentation/roster-access.controller.ts` para persistir e retornar eventos `membership_end` com autor nulo, mantendo compatibilidade dos eventos existentes conforme `specs/005-acesso-rol-igreja/contracts/openapi.yaml`.
 
 Integrar também em T011–T013 o caso de uso de consulta administrativa, a leitura paginada por igreja no repositório e o GET descrito em `contracts/access.md`. Validar sessão e vínculo administrativo em cada página.
@@ -93,3 +95,11 @@ T008 possui cenários HTTP de concessão e auditoria aprovados, incluindo pagina
 ## Estado após revisão do plano em 2026-12-14
 
 A primeira designação real foi entregue na funcionalidade 002. T023, T024 e T026 estão concluídas; T025 e T027 permanecem pendentes da cobertura e integração de encerramento real. T029 concluiu a adaptação de concessão e retirada; T028 verificou a ordem entre aviso e resposta de sucesso. T022 foi reaberta para revisar o contrato alterado; o aceite integrado continua bloqueado pelas dependências mencionadas acima.
+
+## Dependências fora do plano de implementação da 005
+
+A conferência do backlog em 2026-12-14 confirmou que a funcionalidade 006 foi aprovada e entregue somente como esquema. Convites e encerramento real pertencem à evolução posterior da ORG-003 descrita em `specs/006-gestao-vinculos/spec.md`; seu plano e tarefas atuais não incluem esses fluxos. A validação completa da primeira designação permanece em `specs/002-designate-first-admin/tasks.md` T017. Essas tarefas não fazem parte do plano de implementação da 005 enquanto seus escopos responsáveis não forem retomados.
+
+Não foi localizada no backlog uma especificação aprovada para as operações reais de consulta, cadastro e correção das fichas, nem para a concessão independente de consulta. Esses itens continuam como dependências descobertas, fora da lista de implementação da 005. Antes de propor sua alocação ou ampliar o escopo, consultar o backlog novamente e definir a especificação responsável.
+
+T022 está concluída: `contracts/access.md` e `contracts/openapi.yaml` descrevem os endpoints existentes e o evento `membership_end` com autor nulo; a migration 006 aplica as restrições correspondentes. A migration 006 sucede a 005 de primeira designação, conforme a sequência real.
