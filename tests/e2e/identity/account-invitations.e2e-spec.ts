@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { IssueAccountInvitationUseCase } from '../../../src/module/identity/application/use-cases/issue-account-invitation.use-case';
@@ -40,6 +41,22 @@ describe('account invitations', () => {
   const confirm = (token: string, candidate = password) =>
     post('identity/account-invitations/confirm', { token, password: candidate });
   const login = (email: string) => post('identity/sessions', { email, password });
+
+  it('serves the formatted invitation page with a matching script policy', async () => {
+    const response = await fetch(`${context.url}/api/v1/identity/account-invitations/confirm`);
+    const html = await response.text();
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    const expectedHash = createHash('sha256').update(script ?? '').digest('base64');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/html');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(response.headers.get('content-security-policy')).toContain(`script-src 'sha256-${expectedHash}'`);
+    expect(html).toContain('<form hidden>');
+    expect(html).toContain('Criar conta no Reuniva');
+    expect(html).toContain('location.pathname');
+    expect(html).toContain("form-action 'none'");
+  });
 
   it('lets the recipient retry validation and authenticate only after confirming', async () => {
     const email = 'first@example.test';
@@ -116,7 +133,17 @@ describe('account invitations', () => {
       expect(diagnostics).toContain('account_invitation_publication_failed');
       expect(diagnostics).not.toContain(email);
       expect(diagnostics).not.toContain(recovered);
-      expect((await confirm(recovered)).status).toBe(204);
+      const failedCandidate = new URL(messages.at(-1)!.text.match(/https?:\/\/\S+/)![0]).hash.slice(1);
+      expect((await confirm(failedCandidate)).status).toBe(410);
+      await context.pool.query(
+        `UPDATE identity_account_invitations SET created_at = now() - interval '2 minutes',
+             expires_at = now() + interval '22 hours',
+             reserved_until = now() - interval '1 second'
+         WHERE email = $1 AND published_at IS NULL`, [email],
+      );
+      const retry = await invite(email);
+      expect((await confirm(recovered)).status).toBe(410);
+      expect((await confirm(retry)).status).toBe(204);
     } finally {
       publish.mockRestore();
       warn.mockRestore();
