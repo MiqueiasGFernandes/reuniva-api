@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg';
-import type { RegistrationTransaction } from '../application/ports/registration-transaction';
+import type { RegistrationTransaction } from '../domain/repositories/registration-transaction';
 
 export class PgTransaction implements RegistrationTransaction {
   readonly transactionId = Symbol();

@@ -1,4 +1,4 @@
-import type { RegistrationTransaction } from '../../../organizations/application/ports/registration-transaction';
+import type { RegistrationTransaction } from '../../../organizations/domain/repositories/registration-transaction';
 import type { AccountEntity } from '../../domain/entities/account.entity';
 
 export const IDENTITY_ACCOUNT_REPOSITORY = Symbol('IDENTITY_ACCOUNT_REPOSITORY');

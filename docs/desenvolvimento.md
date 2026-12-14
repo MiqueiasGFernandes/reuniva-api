@@ -6,6 +6,14 @@ Use a versão do Node.js indicada em `.nvmrc`. Instale as dependências com `npm
 `log`, `debug` ou `verbose`. O padrão é `log`; valores inválidos impedem a inicialização.
 Cada requisição recebe um `X-Request-Id` gerado pelo servidor para correlação.
 
+Os casos de uso usam o contrato compartilhado `IApplicationLoggerPort`. Cada evento
+inclui `event`, mensagem em português, contexto do caso de uso e `requestId`
+(nulo fora de requisições). Mudanças confirmadas usam `log`, consultas usam `debug`
+e verificações internas de acesso usam `verbose`; `LOG_LEVEL` mantém o filtro
+padrão do NestJS. Resumos de expiração ficam no caso de uso, sem repetição no
+agendador. Não incluir credenciais, dados pessoais nem conteúdo das fichas ou da
+auditoria nos logs.
+
 - `npm run build`: compila a aplicação.
 - `npm run test:unit`: executa os testes unitários.
 - `npm run test:integration`: executa os testes de integração.

@@ -1,6 +1,14 @@
+import { AuthorizeRosterAccessUseCase } from './application/use-cases/authorize-roster-access.use-case';
+import { ROSTER_ACCESS } from './application/ports/roster-access.port';
+import { PgRosterAccessRepository } from './infrastructure/pg-roster-access.repository';
+import { RosterAccessController } from './presentation/roster-access.controller';
+import { AccessRosterAdministrationUseCase } from './application/use-cases/access-roster-administration.use-case';
+import { GrantRosterMaintenanceUseCase } from './application/use-cases/grant-roster-maintenance.use-case';
+import { RevokeRosterMaintenanceUseCase } from './application/use-cases/revoke-roster-maintenance.use-case';
+import { ListRosterAccessAuditUseCase } from './application/use-cases/list-roster-access-audit.use-case';
 import { Module } from '@nestjs/common';
 import { OrganizationDetailsMapper } from './application/mappers/organization-details.mapper';
-import { REGISTRATION_REPOSITORY } from './application/ports/organization-registration.repository';
+import { REGISTRATION_REPOSITORY } from './domain/repositories/organization-registration.repository';
 import { AccessOrganizationRegistrationUseCase } from './application/use-cases/access-organization-registration.use-case';
 import { CloseRequestingAccountUseCase } from './application/use-cases/close-requesting-account.use-case';
 import { CompleteOrganizationRegistrationUseCase } from './application/use-cases/complete-organization-registration.use-case';
@@ -16,10 +24,15 @@ import { ViewOrganizationRegistrationRequestUseCase } from './application/use-ca
 import { PgOrganizationRegistrationMapper } from './infrastructure/mappers/pg-organization-registration.mapper';
 import { PgOrganizationRegistrationRepository } from './infrastructure/pg-organization-registration.repository';
 import { registrationClockProvider } from './infrastructure/providers/registration-clock.provider';
-import { unavailableRegistrationDesignationProvider } from './infrastructure/providers/registration-integration.providers';
+import { firstAdministratorProvider } from './infrastructure/providers/first-administrator.provider';
+import { PgFirstAdministratorRepository } from './infrastructure/pg-first-administrator.repository';
+import { FIRST_ADMINISTRATOR_REPOSITORY } from './domain/repositories/first-administrator.repository';
+import { DesignateFirstAdministratorUseCase } from './application/use-cases/designate-first-administrator.use-case';
+import { ViewFirstAdministratorAuditUseCase } from './application/use-cases/view-first-administrator-audit.use-case';
+import { FirstAdministratorAuditController } from './presentation/first-administrator-audit.controller';
 import { registrationMacKeysProvider } from './infrastructure/providers/registration-mac-keys.provider';
 import { registrationPoolProvider } from './infrastructure/providers/registration-pool.provider';
-import { registrationLoggerProvider } from './infrastructure/providers/registration-logger.provider';
+import { applicationLoggerProvider } from '../../infrastructure/providers/logger.provider';
 import { registrationIdentityProvider } from '../identity/infrastructure/registration-identity.provider';
 import { PgIdentityAccountRepository } from '../identity/infrastructure/pg-identity-account.repository';
 import { IDENTITY_ACCOUNT_REPOSITORY } from '../identity/application/ports/identity-account.repository';
@@ -37,13 +50,24 @@ import { OrganizationRegistrationController } from './presentation/organization-
 
 @Module({
   exports: [
+    AuthorizeRosterAccessUseCase,
     CompleteOrganizationRegistrationUseCase,
     CloseRequestingAccountUseCase,
     ExpireOverdueRegistrationRequestsUseCase,
   ],
-  controllers: [OrganizationRegistrationController, IdentitySessionController],
+  controllers: [FirstAdministratorAuditController, RosterAccessController, OrganizationRegistrationController, IdentitySessionController],
   providers: [
-    unavailableRegistrationDesignationProvider,
+    AuthorizeRosterAccessUseCase,
+    { provide: ROSTER_ACCESS, useClass: PgRosterAccessRepository },
+    AccessRosterAdministrationUseCase,
+    GrantRosterMaintenanceUseCase,
+    RevokeRosterMaintenanceUseCase,
+    ListRosterAccessAuditUseCase,
+    PgFirstAdministratorRepository,
+    { provide: FIRST_ADMINISTRATOR_REPOSITORY, useExisting: PgFirstAdministratorRepository },
+    firstAdministratorProvider,
+    DesignateFirstAdministratorUseCase,
+    ViewFirstAdministratorAuditUseCase,
     registrationIdentityProvider,
     { provide: IDENTITY_ACCOUNT_REPOSITORY, useClass: PgIdentityAccountRepository },
     { provide: IDENTIFIER_PORT, useClass: UuidIdentifierAdapter },
@@ -55,7 +79,7 @@ import { OrganizationRegistrationController } from './presentation/organization-
     CreateAccountUseCase,
     registrationClockProvider,
     registrationPoolProvider,
-    registrationLoggerProvider,
+    applicationLoggerProvider,
     registrationMacKeysProvider,
     OrganizationDetailsMapper,
     PgOrganizationRegistrationMapper,

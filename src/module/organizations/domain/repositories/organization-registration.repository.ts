@@ -1,5 +1,5 @@
-import type { OrganizationDetails } from '../../domain/value-objects/organization-details';
-import type { OrganizationRegistrationEntity } from '../../domain/entities/organization-registration.entity';
+import type { OrganizationDetails } from '../value-objects/organization-details';
+import type { OrganizationRegistrationEntity } from '../entities/organization-registration.entity';
 import type { RegistrationTransaction } from './registration-transaction';
 
 export const REGISTRATION_REPOSITORY = Symbol('REGISTRATION_REPOSITORY');

@@ -1,10 +1,14 @@
+import {
+  APPLICATION_LOGGER,
+  type IApplicationLoggerPort,
+} from '../../../../application/ports/logger.port';
 import { Inject, Injectable } from '@nestjs/common';
 import type { OrganizationRegistrationEntity } from '../../domain/entities/organization-registration.entity';
-import type { RegistrationTransaction } from '../ports/registration-transaction';
+import type { RegistrationTransaction } from '../../domain/repositories/registration-transaction';
 import {
   REGISTRATION_REPOSITORY,
   type OrganizationRegistrationRepository,
-} from '../ports/organization-registration.repository';
+} from '../../domain/repositories/organization-registration.repository';
 import type { IAccessOrganizationRegistrationUseCase } from '../../domain/use-cases/access-organization-registration.use-case';
 import { REGISTRATION_CLOCK, type IClockPort } from '../ports/registration-clock.port';
 import { REGISTRATION_IDENTITY, type IRegistrationIdentityPort } from '../ports/registration-identity.port';
@@ -14,6 +18,7 @@ import { RegistrationError } from '../../domain/exceptions/registration-error';
 @Injectable()
 export class AccessOrganizationRegistrationUseCase implements IAccessOrganizationRegistrationUseCase {
   constructor(
+    @Inject(APPLICATION_LOGGER) private readonly logger: IApplicationLoggerPort,
     @Inject(REGISTRATION_REPOSITORY) private readonly repository: OrganizationRegistrationRepository,
     @Inject(REGISTRATION_IDENTITY) private readonly identity: IRegistrationIdentityPort,
     @Inject(REGISTRATION_CLOCK) private readonly clock: IClockPort,
@@ -45,6 +50,7 @@ export class AccessOrganizationRegistrationUseCase implements IAccessOrganizatio
     });
 
     if (!result) throw new RegistrationError('REGISTRATION_NOT_FOUND');
+    this.logger.verbose({ context: AccessOrganizationRegistrationUseCase.name, event: 'registration_accessed', message: 'Acesso à solicitação de cadastro autorizado e concluído.' });
     return result.value;
   }
 }

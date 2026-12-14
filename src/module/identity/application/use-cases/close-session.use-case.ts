@@ -1,3 +1,7 @@
+import {
+  APPLICATION_LOGGER,
+  type IApplicationLoggerPort,
+} from '../../../../application/ports/logger.port';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   IDENTITY_ACCOUNT_REPOSITORY,
@@ -10,9 +14,11 @@ export class CloseSessionUseCase implements ICloseSessionUseCase {
   constructor(
     @Inject(IDENTITY_ACCOUNT_REPOSITORY)
     private readonly accounts: IIdentityAccountRepositoryPort,
+    @Inject(APPLICATION_LOGGER) private readonly logger: IApplicationLoggerPort,
   ) {}
 
-  execute(accessToken: string): Promise<void> {
-    return this.accounts.revokeSession(accessToken);
+  async execute(accessToken: string): Promise<void> {
+    await this.accounts.revokeSession(accessToken);
+    this.logger.log({ context: CloseSessionUseCase.name, event: 'session_closure_applied', message: 'Encerramento da sessão processado.' });
   }
 }

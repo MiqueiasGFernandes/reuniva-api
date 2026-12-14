@@ -3,8 +3,8 @@ import { requestContext } from '../../../observability';
 import { REGISTRATION_POOL } from './registration-pool.token';
 import type { Pool, QueryResult } from 'pg';
 import { PgTransaction } from './pg-transaction';
-import type { OrganizationRegistrationRepository } from '../application/ports/organization-registration.repository';
-import type { RegistrationTransaction } from '../application/ports/registration-transaction';
+import type { OrganizationRegistrationRepository } from '../domain/repositories/organization-registration.repository';
+import type { RegistrationTransaction } from '../domain/repositories/registration-transaction';
 import type { OrganizationDetails } from '../domain/value-objects/organization-details';
 import type { OrganizationRegistrationEntity } from '../domain/entities/organization-registration.entity';
 import {

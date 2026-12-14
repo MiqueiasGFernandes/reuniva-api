@@ -4,7 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   REGISTRATION_REPOSITORY,
   type OrganizationRegistrationRepository,
-} from '../ports/organization-registration.repository';
+} from '../../domain/repositories/organization-registration.repository';
 import {
   REGISTRATION_IDENTITY,
   type IRegistrationIdentityPort,
@@ -23,10 +23,10 @@ import type { OrganizationDetails } from '../../domain/value-objects/organizatio
 import { RegistrationIdempotencyKey } from '../../domain/value-objects/registration-idempotency-key';
 import { RegistrationError } from '../../domain/exceptions/registration-error';
 import { OrganizationRegistrationEntity } from '../../domain/entities/organization-registration.entity';
-import type { RegistrationTransaction } from '../ports/registration-transaction';
+import type { RegistrationTransaction } from '../../domain/repositories/registration-transaction';
 import type { ISubmitOrganizationRegistrationRequestUseCase } from '../../domain/use-cases/submit-organization-registration-request.use-case';
 import type { SubmitOrganizationRegistrationCommand } from '../../domain/use-cases/organization-registration.commands';
-import { REGISTRATION_LOGGER, type RegistrationLogger } from '../ports/registration-logger.port';
+import { APPLICATION_LOGGER, type IApplicationLoggerPort } from '../../../../application/ports/logger.port';
 
 type Submission = Awaited<ReturnType<ISubmitOrganizationRegistrationRequestUseCase['execute']>>;
 
@@ -52,7 +52,7 @@ export class SubmitOrganizationRegistrationRequestUseCase implements ISubmitOrga
     @Inject(REGISTRATION_CLOCK) private readonly clock: IClockPort,
     private readonly organizationDetailsMapper: OrganizationDetailsMapper,
     @Inject(REGISTRATION_MAC_KEYS) private readonly macKeys: RegistrationMacKeysDto,
-    @Inject(REGISTRATION_LOGGER) private readonly logger: RegistrationLogger,
+    @Inject(APPLICATION_LOGGER) private readonly logger: IApplicationLoggerPort,
   ) {}
 
   async execute({ authorization, idempotencyKey, input }: SubmitOrganizationRegistrationCommand) {
@@ -107,7 +107,7 @@ export class SubmitOrganizationRegistrationRequestUseCase implements ISubmitOrga
     });
 
     const submission = this.resolveSubmission(result);
-    if (submission.created) this.logger.info({ event: 'registration_submitted', message: 'Solicitação de cadastro recebida e pendente de conclusão.' });
+    if (submission.created) this.logger.log({ context: SubmitOrganizationRegistrationRequestUseCase.name, event: 'registration_submitted', message: 'Solicitação de cadastro recebida e pendente de conclusão.' });
     return submission;
   }
 

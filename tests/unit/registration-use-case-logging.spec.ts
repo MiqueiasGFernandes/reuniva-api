@@ -5,11 +5,11 @@ describe('registration use case logging', () => {
     const log = jest.fn();
     const repository = { transaction: jest.fn().mockResolvedValueOnce(true).mockRejectedValueOnce(new Error('failure')) };
     const useCase = new CompleteOrganizationRegistrationUseCase(
-      repository as never, {} as never, {} as never, {} as never, {} as never, { info: log } as never,
+      repository as never, {} as never, {} as never, {} as never, {} as never, { log } as never,
     );
 
     await expect(useCase.execute('account', 'organization')).resolves.toBe(true);
-    expect(log).toHaveBeenCalledWith({ event: 'registration_completed', message: 'Cadastro da organização concluído.' });
+    expect(log).toHaveBeenCalledWith({ context: CompleteOrganizationRegistrationUseCase.name, event: 'registration_completed', message: 'Cadastro da organização concluído.' });
     await expect(useCase.execute('account', 'organization')).rejects.toThrow('failure');
     expect(log).toHaveBeenCalledTimes(1);
   });

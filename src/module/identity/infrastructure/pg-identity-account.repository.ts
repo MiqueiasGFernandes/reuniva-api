@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Pool } from 'pg';
 import { PgTransaction } from '../../organizations/infrastructure/pg-transaction';
 import { REGISTRATION_POOL } from '../../organizations/infrastructure/registration-pool.token';
-import type { RegistrationTransaction } from '../../organizations/application/ports/registration-transaction';
+import type { RegistrationTransaction } from '../../organizations/domain/repositories/registration-transaction';
 import { AccountEntity } from '../domain/entities/account.entity';
 import type { IIdentityAccountRepositoryPort } from '../application/ports/identity-account.repository';
 

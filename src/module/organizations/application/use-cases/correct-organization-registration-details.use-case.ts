@@ -3,14 +3,14 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   REGISTRATION_REPOSITORY,
   type OrganizationRegistrationRepository,
-} from '../ports/organization-registration.repository';
+} from '../../domain/repositories/organization-registration.repository';
 import type { CorrectOrganizationRegistrationDetailsCommand } from '../../domain/use-cases/organization-registration.commands';
 import { OrganizationDetailsMapper } from '../mappers/organization-details.mapper';
 import { InvalidRegistration } from '../exceptions/invalid-registration';
 import { RegistrationError } from '../../domain/exceptions/registration-error';
 import { AccessOrganizationRegistrationUseCase } from './access-organization-registration.use-case';
 import type { ICorrectOrganizationRegistrationDetailsUseCase } from '../../domain/use-cases/correct-organization-registration-details.use-case';
-import { REGISTRATION_LOGGER, type RegistrationLogger } from '../ports/registration-logger.port';
+import { APPLICATION_LOGGER, type IApplicationLoggerPort } from '../../../../application/ports/logger.port';
 
 @Injectable()
 export class CorrectOrganizationRegistrationDetailsUseCase implements ICorrectOrganizationRegistrationDetailsUseCase {
@@ -18,7 +18,7 @@ export class CorrectOrganizationRegistrationDetailsUseCase implements ICorrectOr
     @Inject(REGISTRATION_REPOSITORY) private readonly repository: OrganizationRegistrationRepository,
     private readonly organizationDetailsMapper: OrganizationDetailsMapper,
     private readonly accessRegistration: AccessOrganizationRegistrationUseCase,
-    @Inject(REGISTRATION_LOGGER) private readonly logger: RegistrationLogger,
+    @Inject(APPLICATION_LOGGER) private readonly logger: IApplicationLoggerPort,
   ) {}
 
   async execute({ organizationId, input, authorization }: CorrectOrganizationRegistrationDetailsCommand) {
@@ -40,7 +40,7 @@ export class CorrectOrganizationRegistrationDetailsUseCase implements ICorrectOr
         }
       }
     }, authorization);
-    this.logger.info({ event: 'registration_details_corrected', message: 'Dados da solicitação de cadastro corrigidos.' });
+    this.logger.log({ context: CorrectOrganizationRegistrationDetailsUseCase.name, event: 'registration_details_corrected', message: 'Dados da solicitação de cadastro corrigidos.' });
     return details;
   }
 }

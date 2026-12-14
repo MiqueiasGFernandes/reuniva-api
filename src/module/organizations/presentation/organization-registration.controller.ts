@@ -1,3 +1,5 @@
+import { DesignateFirstAdministratorUseCase } from '../application/use-cases/designate-first-administrator.use-case';
+import { FirstAdministratorConfirmationDto } from '../application/dtos/first-administrator-confirmation.dto';
 import { RegistrationState } from '../domain/entities/organization-registration.entity';
 import { OrganizationDetailsInputCommand } from '../application/dtos/organization-details-input.dto';
 import { OrganizationRegistrationInputDto } from '../application/dtos/organization-registration-input.dto';
@@ -7,6 +9,8 @@ import {
   Get,
   Headers,
   HttpStatus,
+  HttpCode,
+  ParseUUIDPipe,
   Inject,
   Param,
   Post,
@@ -21,15 +25,26 @@ import { ViewOrganizationRegistrationRequestUseCase } from '../application/use-c
 import { CorrectOrganizationRegistrationDetailsUseCase } from '../application/use-cases/correct-organization-registration-details.use-case';
 
 @Controller('organization-registrations')
-@UseInterceptors(RegistrationResponseInterceptor)
 export class OrganizationRegistrationController {
   constructor(
+    private readonly designate: DesignateFirstAdministratorUseCase,
     @Inject(SubmitOrganizationRegistrationRequestUseCase) private readonly submitRegistrationRequest: SubmitOrganizationRegistrationRequestUseCase,
     @Inject(ViewOrganizationRegistrationRequestUseCase) private readonly viewRegistrationRequest: ViewOrganizationRegistrationRequestUseCase,
     @Inject(CorrectOrganizationRegistrationDetailsUseCase) private readonly correctRegistrationDetails: CorrectOrganizationRegistrationDetailsUseCase,
   ) {}
 
+  @Post(':organizationId/complete')
+  @HttpCode(HttpStatus.OK)
+  complete(
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Body(registrationBodyValidation) body: FirstAdministratorConfirmationDto,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return this.designate.execute(organizationId, authorization);
+  }
+
   @Post()
+  @UseInterceptors(RegistrationResponseInterceptor)
   async create(
     @Headers('authorization') authorization: string | null,
     @Headers('idempotency-key') key: string | null,
@@ -49,6 +64,7 @@ export class OrganizationRegistrationController {
   }
 
   @Get(':organizationId')
+  @UseInterceptors(RegistrationResponseInterceptor)
   get(
     @Param('organizationId') organizationId: string,
     @Headers('authorization') authorizationHeader?: string,
@@ -57,6 +73,7 @@ export class OrganizationRegistrationController {
   }
 
   @Put(':organizationId')
+  @UseInterceptors(RegistrationResponseInterceptor)
   replace(
     @Headers('authorization') authorization: string | null,
     @Param('organizationId') id: string,

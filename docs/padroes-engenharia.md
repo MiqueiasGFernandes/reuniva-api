@@ -12,6 +12,8 @@
 - Cada caso de uso em `application/use-cases/` implementa seu contrato em
   `domain/use-cases/`. Interfaces começam com `I`; nomes de interfaces port terminam em
   `Port`. Mantenha nomes de arquivo sem o prefixo `I`.
+- Em organizações, interfaces de repositório ficam em `domain/repositories/`, com
+  sufixo `Repository` na interface e `.repository.ts` no arquivo, sem sufixo `Port`.
 - Compare valores de string usando membros de enums em código TypeScript. Use constantes nomeadas em comparações numéricas e represente ausência com `null` nos contratos próprios.
 - No código, nomeie entidades e condições em inglês com os termos do domínio. Use nomes que
   explicitem o sujeito e o momento da decisão. Nomeie o resultado de uma chamada assíncrona

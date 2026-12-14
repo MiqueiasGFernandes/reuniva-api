@@ -1,5 +1,5 @@
 import type { OrganizationRegistrationEntity } from '../entities/organization-registration.entity';
-import type { RegistrationTransaction } from '../../application/ports/registration-transaction';
+import type { RegistrationTransaction } from '../repositories/registration-transaction';
 
 export interface IAccessOrganizationRegistrationUseCase {
   execute<T>(
