@@ -13,6 +13,10 @@ export function configureHttp(app: INestApplication): void {
     response.setHeader('X-Request-Id', requestId);
     requestContext.run(requestId, next);
   });
+  app.getHttpAdapter().get('/health', (_request: IncomingMessage, response: ServerResponse) => {
+    response.statusCode = 204;
+    response.end();
+  });
   app.useGlobalFilters(new GlobalExceptionFilter(app.getHttpAdapter()));
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
