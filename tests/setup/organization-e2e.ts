@@ -18,8 +18,9 @@ import { PgRegistrationTransaction } from '@organizations/infrastructure/pg-orga
 import { AppModule } from '../../src/app.module';
 import { configureHttp } from '../../src/main';
 import { AccountRecoveryDeliveryRunner } from '../../src/module/identity/infrastructure/account-recovery-delivery.runner';
+import { MembershipInvitationRunner } from '../../src/module/organizations/infrastructure/membership-invitation.runner';
 
-export async function startOrganizationE2e({ realIdentity = false, realDesignation = false, accountRecovery = false, recoveryWorker = false, emailGateway }: { realIdentity?: boolean; realDesignation?: boolean; accountRecovery?: boolean; recoveryWorker?: boolean; emailGateway?: IEmailGatewayPort } = {}) {
+export async function startOrganizationE2e({ realIdentity = false, realDesignation = false, accountRecovery = false, organizationMemberships = false, recoveryWorker = false, membershipWorker = false, emailGateway }: { realIdentity?: boolean; realDesignation?: boolean; accountRecovery?: boolean; organizationMemberships?: boolean; recoveryWorker?: boolean; membershipWorker?: boolean; emailGateway?: IEmailGatewayPort } = {}) {
   faker.seed(1001);
   const address = execFileSync('docker', [
     'compose', '-f', 'docker-compose.yml', 'port', 'database', '5432',
@@ -47,8 +48,18 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
       'database/migrations/001_create_organization_registrations.sql', 'utf8',
     ));
     await pool.query(await readFile('database/migrations/002_create_identity.sql', 'utf8'));
-    if (accountRecovery) {
+    if (accountRecovery || organizationMemberships) {
       await pool.query(await readFile('database/migrations/003_create_organization_memberships.sql', 'utf8'));
+    }
+    if (organizationMemberships) {
+      for (const migration of [
+        '004_create_roster_access.sql',
+        '005_create_first_administrators.sql',
+        '006_roster_membership_end_audit.sql',
+        '007_organization_membership_revocation_audit.sql',
+      ]) {
+        await pool.query(await readFile(`database/migrations/${migration}`, 'utf8'));
+      }
     }
     await pool.query(await readFile('database/migrations/008_create_account_invitations.sql', 'utf8'));
     await pool.query(await readFile('database/migrations/009_stage_account_invitation_delivery.sql', 'utf8'));
@@ -56,6 +67,9 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
     if (accountRecovery) {
       await pool.query(await readFile('database/migrations/011_create_identity_recovery_infrastructure.sql', 'utf8'));
       await pool.query(await readFile('database/migrations/012_remove_recovery_delivery_attempt_limit.sql', 'utf8'));
+    }
+    if (organizationMemberships) {
+      await pool.query(await readFile('database/migrations/013_create_organization_membership_invitations.sql', 'utf8'));
     }
     const clock = { time: Date.parse('2026-12-04T12:00:00Z'), now() { return this.time; } };
     await pool.query('CREATE TABLE test_accounts (id text PRIMARY KEY, active boolean NOT NULL)');
@@ -98,7 +112,7 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
         return true;
       },
     };
-    async function launch(runRecoveryWorker: boolean) {
+    async function launch(runRecoveryWorker: boolean, runMembershipWorker = membershipWorker) {
       const testingModule = Test.createTestingModule({ imports: [AppModule] })
         .overrideProvider(REGISTRATION_POOL).useValue(pool)
         .overrideProvider(REGISTRATION_CLOCK).useValue(clock)
@@ -107,6 +121,12 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
         });
       if (!runRecoveryWorker) {
         testingModule.overrideProvider(AccountRecoveryDeliveryRunner).useValue({
+          onApplicationBootstrap() {},
+          onModuleDestroy() {},
+        });
+      }
+      if (!runMembershipWorker) {
+        testingModule.overrideProvider(MembershipInvitationRunner).useValue({
           onApplicationBootstrap() {},
           onModuleDestroy() {},
         });
@@ -121,7 +141,11 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
       return app;
     }
     const firstApp = await launch(recoveryWorker);
-    return { app: firstApp, pool, clock, controls, url: await firstApp.getUrl(), close, async restartRecoveryWorker() {
+    return { app: firstApp, pool, clock, controls, url: await firstApp.getUrl(), close, async restart({ membershipWorker: runWorker = membershipWorker } = {}) {
+      await app?.close();
+      app = undefined;
+      return launch(recoveryWorker, runWorker);
+    }, async restartRecoveryWorker() {
       await app?.close();
       app = undefined;
       await launch(true);

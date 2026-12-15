@@ -1,4 +1,4 @@
-# Validação — Base de vínculos
+# Validação — ORG-003 Gestão de vínculos
 
 Use Node de .nvmrc e as dependências já instaladas. Inicie o PostgreSQL descartável com `docker compose -f docker-compose.yml up -d --wait`.
 
@@ -17,3 +17,19 @@ Node 26.14.0 e PostgreSQL descartável do Compose utilizados. A primeira execuç
 A migration 003 cria organization_memberships com referências reais, autoridade administrativa false por padrão, instantes de início e encerramento, restrição temporal e unicidade parcial do vínculo ativo. O banco de testes foi encerrado após a validação.
 
 O esquema está disponível para a T005. A migration de permissões e auditoria continua pendente. Nenhuma migration foi aplicada a produção. As rotinas futuras que excluem contas ou organizações deverão respeitar as referências que preservam o histórico dos vínculos.
+
+## Validação da evolução ORG-003
+
+O resultado acima é histórico. A migration 004 já está presente e a migration 013 implementa convites. Use Node de `.nvmrc`, inicie PostgreSQL descartável com `docker compose -f docker-compose.yml up -d --wait`, execute `npm run build`, `npm run test:integration -- --runTestsByPath tests/integration/organization-membership-invitations.integration-spec.ts` e `npm run test:e2e -- --runTestsByPath tests/e2e/organizations/membership-fixture.e2e-spec.ts tests/e2e/organizations/membership-invitations.e2e-spec.ts tests/e2e/organizations/membership-isolation.e2e-spec.ts tests/e2e/organizations/organization-membership-revocation.e2e-spec.ts`; encerre o banco com `docker compose -f docker-compose.yml down`.
+
+As suítes focadas usam PostgreSQL descartável e gateway de e-mail substituído. Cobrem convite com e sem conta, endereço diferente, segredo vencido ou substituído, emissão sem divulgação de conta, rejeição de envio, concorrência, perda de autoridade, rollback de auditoria, repetição após revogação, saída voluntária, último administrador e isolamento entre igrejas. A integração testa retomada após reinício com a mesma chave e mensagem e exclusão após sete dias com auditoria preservada. Nenhuma chamada real ao provedor é necessária para esses testes; uma evidência de entrega real exige autorização separada.
+
+### Evidências em 2026-12-15
+
+- `npm run build`: passou.
+- `npm run test:integration -- --runTestsByPath tests/integration/organization-membership-invitations.integration-spec.ts`: passou, 1 suíte e 7 testes.
+- As quatro suítes E2E focadas listadas acima: passaram, 4 suítes e 11 testes.
+- `npm test`: passou, 45 suítes e 243 testes; 2 testes foram ignorados porque o envio real via Resend só roda com `RUN_RESEND_E2E=1`.
+- `git diff --check`: passou.
+
+Os cenários acima validam SC-001–SC-006 com dados sintéticos. O envio real de e-mail não foi executado; ele exige configuração e autorização próprias e não é coberto pela evidência dos testes com gateway substituído.

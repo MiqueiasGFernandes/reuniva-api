@@ -18,6 +18,16 @@ import { AccountRecoveryController } from '../identity/presentation/account-reco
 import { AccountRecoveryDeliveryRunner } from '../identity/infrastructure/account-recovery-delivery.runner';
 import { RevokeOrganizationMembershipUseCase } from './application/use-cases/revoke-organization-membership.use-case';
 import { OrganizationMembershipController } from './presentation/organization-membership.controller';
+import { MembershipInvitationController } from './presentation/membership-invitation.controller';
+import { ManageMembershipInvitationsUseCase } from './application/use-cases/manage-membership-invitations.use-case';
+import { MEMBERSHIP_INVITATIONS } from './application/ports/membership-invitations.port';
+import { PgMembershipInvitationsRepository } from './infrastructure/pg-membership-invitations.repository';
+import { MEMBERSHIP_INVITATION_SECRET } from './application/ports/membership-invitation-secret.port';
+import { MembershipInvitationSecretAdapter } from './infrastructure/membership-invitation-secret.adapter';
+import { MembershipInvitationRunner } from './infrastructure/membership-invitation.runner';
+import { LeaveOrganizationMembershipUseCase } from './application/use-cases/leave-organization-membership.use-case';
+import { START_ACCOUNT_INVITATION } from './application/ports/start-account-invitation.port';
+import { IssueAccountInvitationAdapter } from './infrastructure/issue-account-invitation.adapter';
 import { AuthorizeRosterAccessUseCase } from './application/use-cases/authorize-roster-access.use-case';
 import { ROSTER_ACCESS } from './application/ports/roster-access.port';
 import { PgRosterAccessRepository } from './infrastructure/pg-roster-access.repository';
@@ -75,9 +85,15 @@ import { OrganizationRegistrationController } from './presentation/organization-
     CloseRequestingAccountUseCase,
     ExpireOverdueRegistrationRequestsUseCase,
   ],
-  controllers: [OrganizationMembershipController, FirstAdministratorAuditController, RosterAccessController, OrganizationRegistrationController, IdentitySessionController, AccountInvitationsController, AccountRecoveryController],
+  controllers: [OrganizationMembershipController, MembershipInvitationController, FirstAdministratorAuditController, RosterAccessController, OrganizationRegistrationController, IdentitySessionController, AccountInvitationsController, AccountRecoveryController],
   providers: [
     RevokeOrganizationMembershipUseCase,
+    ManageMembershipInvitationsUseCase,
+    LeaveOrganizationMembershipUseCase,
+    { provide: MEMBERSHIP_INVITATIONS, useClass: PgMembershipInvitationsRepository },
+    { provide: MEMBERSHIP_INVITATION_SECRET, useClass: MembershipInvitationSecretAdapter },
+    MembershipInvitationRunner,
+    { provide: START_ACCOUNT_INVITATION, useClass: IssueAccountInvitationAdapter },
     AuthorizeRosterAccessUseCase,
     { provide: ROSTER_ACCESS, useClass: PgRosterAccessRepository },
     AccessRosterAdministrationUseCase,
