@@ -19,6 +19,8 @@ auditoria nos logs.
 - `npm run test:integration`: executa os testes de integração.
 - `npm run test:e2e`: executa a suíte configurada em `tests/jest-e2e.json`.
 
+Consulte o [guia do harness E2E](guia-harness.md) para executar a suíte com envio real desativado e acompanhar as prioridades de evolução.
+
 Os testes que acessam PostgreSQL usam o banco descartável de `docker-compose.yml`.
 Inicie-o com `docker compose -f docker-compose.yml up -d --wait` e encerre-o com
 `docker compose -f docker-compose.yml down` após a validação. Consulte o setup dos testes
