@@ -11,3 +11,24 @@ it('throws the domain error for invalid credentials after verifying even when th
   expect(passwords.verify).toHaveBeenCalledWith('password', undefined);
   expect(accessTokenPort.generate).not.toHaveBeenCalled();
 });
+
+it('rejects a password verified before it changed while the session was being persisted', async () => {
+  const account = { id: 'account-id', passwordHash: 'old-hash', isActive: () => true };
+  const accounts = {
+    findByEmail: jest.fn().mockResolvedValue(account),
+    createSession: jest.fn().mockResolvedValue(false),
+  };
+  const passwords = { verify: jest.fn().mockResolvedValue(true) };
+  const accessTokenPort = { generate: jest.fn().mockReturnValue('synthetic-access-token') };
+  const clock = { now: jest.fn().mockResolvedValue(1234) };
+  const useCase = new CreateSessionUseCase(
+    clock as never,
+    accessTokenPort,
+    accounts as never,
+    passwords,
+    { log: jest.fn() } as never,
+  );
+
+  await expect(useCase.execute('person@example.test', 'old-password')).rejects.toBeInstanceOf(InvalidCredentialsError);
+  expect(accounts.createSession).toHaveBeenCalledWith('account-id', 'old-hash', 'synthetic-access-token', 1234);
+});

@@ -1,3 +1,4 @@
+import { EMAIL_GATEWAY, type IEmailGatewayPort } from '../../src/module/identity/application/ports/email-gateway.port';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { faker } from '@faker-js/faker';
@@ -16,8 +17,9 @@ import { REGISTRATION_POOL } from '@organizations/infrastructure/registration-po
 import { PgRegistrationTransaction } from '@organizations/infrastructure/pg-organization-registration.repository';
 import { AppModule } from '../../src/app.module';
 import { configureHttp } from '../../src/main';
+import { AccountRecoveryDeliveryRunner } from '../../src/module/identity/infrastructure/account-recovery-delivery.runner';
 
-export async function startOrganizationE2e({ realIdentity = false, realDesignation = false }: { realIdentity?: boolean; realDesignation?: boolean } = {}) {
+export async function startOrganizationE2e({ realIdentity = false, realDesignation = false, accountRecovery = false, recoveryWorker = false, emailGateway }: { realIdentity?: boolean; realDesignation?: boolean; accountRecovery?: boolean; recoveryWorker?: boolean; emailGateway?: IEmailGatewayPort } = {}) {
   faker.seed(1001);
   const address = execFileSync('docker', [
     'compose', '-f', 'docker-compose.yml', 'port', 'database', '5432',
@@ -45,6 +47,16 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
       'database/migrations/001_create_organization_registrations.sql', 'utf8',
     ));
     await pool.query(await readFile('database/migrations/002_create_identity.sql', 'utf8'));
+    if (accountRecovery) {
+      await pool.query(await readFile('database/migrations/003_create_organization_memberships.sql', 'utf8'));
+    }
+    await pool.query(await readFile('database/migrations/008_create_account_invitations.sql', 'utf8'));
+    await pool.query(await readFile('database/migrations/009_stage_account_invitation_delivery.sql', 'utf8'));
+    await pool.query(await readFile('database/migrations/010_account_confirmation_rate_limits.sql', 'utf8'));
+    if (accountRecovery) {
+      await pool.query(await readFile('database/migrations/011_create_identity_recovery_infrastructure.sql', 'utf8'));
+      await pool.query(await readFile('database/migrations/012_remove_recovery_delivery_attempt_limit.sql', 'utf8'));
+    }
     const clock = { time: Date.parse('2026-12-04T12:00:00Z'), now() { return this.time; } };
     await pool.query('CREATE TABLE test_accounts (id text PRIMARY KEY, active boolean NOT NULL)');
     await pool.query("INSERT INTO test_accounts VALUES ('owner', true), ('other', true)");
@@ -86,19 +98,34 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
         return true;
       },
     };
-    const testingModule = Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(REGISTRATION_POOL).useValue(pool)
-      .overrideProvider(REGISTRATION_CLOCK).useValue(clock)
-      .overrideProvider(REGISTRATION_MAC_KEYS).useValue({
-        currentVersion: 1, keys: new Map([[1, Buffer.alloc(32, 1)]]),
-      });
-    if (!realDesignation) testingModule.overrideProvider(REGISTRATION_DESIGNATION).useValue(designation);
-    if (!realIdentity) testingModule.overrideProvider(REGISTRATION_IDENTITY).useValue(identity);
-    const testing = await testingModule.compile();
-    app = testing.createNestApplication();
-    configureHttp(app);
-    await app.listen(0, '127.0.0.1');
-    return { app, pool, clock, controls, url: await app.getUrl(), close };
+    async function launch(runRecoveryWorker: boolean) {
+      const testingModule = Test.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(REGISTRATION_POOL).useValue(pool)
+        .overrideProvider(REGISTRATION_CLOCK).useValue(clock)
+        .overrideProvider(REGISTRATION_MAC_KEYS).useValue({
+          currentVersion: 1, keys: new Map([[1, Buffer.alloc(32, 1)]]),
+        });
+      if (!runRecoveryWorker) {
+        testingModule.overrideProvider(AccountRecoveryDeliveryRunner).useValue({
+          onApplicationBootstrap() {},
+          onModuleDestroy() {},
+        });
+      }
+      if (emailGateway) testingModule.overrideProvider(EMAIL_GATEWAY).useValue(emailGateway);
+      if (!realDesignation) testingModule.overrideProvider(REGISTRATION_DESIGNATION).useValue(designation);
+      if (!realIdentity) testingModule.overrideProvider(REGISTRATION_IDENTITY).useValue(identity);
+      const testing = await testingModule.compile();
+      app = testing.createNestApplication();
+      configureHttp(app);
+      await app.listen(0, '127.0.0.1');
+      return app;
+    }
+    const firstApp = await launch(recoveryWorker);
+    return { app: firstApp, pool, clock, controls, url: await firstApp.getUrl(), close, async restartRecoveryWorker() {
+      await app?.close();
+      app = undefined;
+      await launch(true);
+    } };
   } catch (error) {
     await close();
     throw error;

@@ -7,10 +7,10 @@
   },
   "scripts": {
     "build": "nest build",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-all.json --runInBand",
-    "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-e2e.json --runInBand",
-    "test:unit": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-e2e.json --runInBand --testMatch '<rootDir>/tests/unit/**/*.spec.ts'",
-    "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-e2e.json --runInBand --testMatch '<rootDir>/tests/integration/**/*.integration-spec.ts'"
+    "test": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-all.json --runInBand",
+    "test:e2e": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-e2e.json --runInBand",
+    "test:unit": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-e2e.json --runInBand --testMatch '<rootDir>/tests/unit/**/*.spec.ts'",
+    "test:integration": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-e2e.json --runInBand --testMatch '<rootDir>/tests/integration/**/*.integration-spec.ts'"
   },
   "dependencies": {
     "@nestjs/common": "12.6.3",
