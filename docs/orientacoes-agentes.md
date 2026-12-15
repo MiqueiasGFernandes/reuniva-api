@@ -51,11 +51,6 @@ nomes de arquivo, caminhos fora do índice ou quando o MCP estiver indisponível
 
 ## Da especificação à implementação
 
-- Para uma funcionalidade nova, siga o [fluxo do Spec Kit](../.specify/workflows/speckit/workflow.yml):
-  `$speckit-specify`, `$speckit-plan`, `$speckit-tasks` e `$speckit-implement`.
-  Se já houver artefatos para a funcionalidade, retome a etapa correspondente.
-  O fluxo exige aprovação da especificação antes do plano e do plano antes das tarefas;
-  respeite esses gates e decisões já aprovadas. Se uma skill não aparecer no catálogo da sessão,
-  consulte seu `SKILL.md` em `.agents/skills/speckit-<etapa>/` a partir da raiz e siga suas instruções.
+- Para executar uma Issue de ponta a ponta, use a [skill feature-harness](../.agents/skills/feature-harness/SKILL.md). A skill aplica as verificações do SDD e consulta o responsável quando uma decisão material exigir sua autoridade.
 - A unidade padrão de trabalho é uma Issue por spec e uma branch `feature/<numero>-<slug>` por Issue. A spec nasce da descrição atual da Issue; o plano define implementação e dependências; `tasks.md` detalha o Tasklog da Issue. Registre o número/link da Issue em `spec.md` e `plan.md` e mantenha referências bidirecionais quando atualizar artefatos.
 - Não combine Issues independentes numa mesma spec/branch. Issues dependentes podem ter specs distintas e branches distintas, implementadas na ordem do grafo de dependências. Uma integração transversal só entra em uma Issue dona explicitamente, com critérios de aceite registrados; caso contrário, abra/proponha Issue própria após conferir o backlog.
