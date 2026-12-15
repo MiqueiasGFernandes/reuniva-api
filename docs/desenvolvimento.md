@@ -28,7 +28,7 @@ para os requisitos de cada suíte; a porta publicada é atribuída pelo Docker.
 
 ## Fluxo de feature e merge em `main`
 
-Cada Issue tem uma spec e uma branch próprias: `feature/<numero>-<slug>`, criada de `main`, e um pull request correspondente para `main`. Não agrupe Issues independentes na mesma branch/spec. Para Issues dependentes, implemente primeiro os pré-requisitos e mantenha uma spec e branch por Issue. Escritas diretas em `main` são bloqueadas. A cada `push` para `feature/**`, o GitHub executa `merge-gate`, que valida o prefixo e passa por `npm run build` e `npm test` com PostgreSQL descartável. O merge só é liberado com esse check verde na ponta atualizada em relação a `main`; o push de merge em `main` continua disparando o deployment no Render.
+Cada Issue tem uma spec e uma branch próprias: `feature/<numero>-<slug>`, criada de `main`, e um pull request correspondente para `main`. Não agrupe Issues independentes na mesma branch/spec. Para Issues dependentes, implemente primeiro os pré-requisitos e mantenha uma spec e branch por Issue. Escritas diretas em `main` são bloqueadas. A cada `push` para `feature/**`, o GitHub executa `merge-gate`, que valida o prefixo e passa por `npm run build` e `npm test` com PostgreSQL descartável. O merge só é liberado com esse check verde na ponta atualizada em relação a `main`; o deploy de produção no Render é manual, com Auto-Deploy em `Off` e autorização explícita para o SHA integrado após revisão e correções.
 
 Continue cada Issue na worktree já vinculada à sua branch. Não crie outra worktree para a mesma Issue, a menos que haja uma necessidade técnica ou pedido explícito do responsável.
 
