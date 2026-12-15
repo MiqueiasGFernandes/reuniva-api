@@ -2,6 +2,8 @@
 
 O objetivo é conseguir reproduzir uma jornada de negócio por HTTP em um checkout limpo, verificar seus efeitos e diagnosticar falhas com o mesmo procedimento localmente e no CI. O escopo é a API, seus processos em segundo plano e suas integrações.
 
+Para conduzir uma Issue pelo SDD, revisar o PR e acompanhar o deploy, use a [skill feature-harness](../.agents/skills/feature-harness/SKILL.md).
+
 **Ordem recomendada** — conclua P0 antes de ampliar as jornadas em P1. Use P2 para manter a suíte confiável conforme ela cresce. Marque uma pendência quando o resultado descrito puder ser reproduzido e registre a evidência na Issue correspondente.
 
 ## Base verificada no repositório
