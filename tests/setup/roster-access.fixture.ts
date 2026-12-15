@@ -20,7 +20,7 @@ export async function startRosterAccessE2e({ migrations = true, realDesignation 
         [accountId, `${accountId}@example.test`],
       );
       const token = tokens.generate();
-      await identities.createSession(accountId, token, Date.now());
+      await identities.createSession(accountId, 'fixture-account-without-password-login', token, Date.now());
       return { accountId, authorization: `Bearer ${token}` };
     }
 

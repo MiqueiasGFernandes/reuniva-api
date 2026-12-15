@@ -8,6 +8,14 @@ import { AccountInvitationRetentionScheduler } from '../identity/infrastructure/
 import { PgAccountConfirmationRateLimiter } from '../identity/infrastructure/pg-account-confirmation-rate-limiter';
 import { ACCOUNT_CONFIRMATION_RATE_LIMITER } from '../identity/application/ports/account-confirmation-rate-limiter.port';
 import { AccountInvitationsController } from '../identity/presentation/account-invitations.controller';
+import { ACCOUNT_RECOVERY_REPOSITORY } from '../identity/application/ports/account-recovery.repository';
+import { PgAccountRecoveryRepository } from '../identity/infrastructure/pg-account-recovery.repository';
+import { RecoveryTokenAdapter } from '../identity/infrastructure/providers/recovery-token.adapter';
+import { RECOVERY_TOKEN_PORT } from '../identity/application/ports/recovery-token.port';
+import { RequestAccountRecoveryUseCase } from '../identity/application/use-cases/request-account-recovery.use-case';
+import { CompleteAccountRecoveryUseCase } from '../identity/application/use-cases/complete-account-recovery.use-case';
+import { AccountRecoveryController } from '../identity/presentation/account-recovery.controller';
+import { AccountRecoveryDeliveryRunner } from '../identity/infrastructure/account-recovery-delivery.runner';
 import { RevokeOrganizationMembershipUseCase } from './application/use-cases/revoke-organization-membership.use-case';
 import { OrganizationMembershipController } from './presentation/organization-membership.controller';
 import { AuthorizeRosterAccessUseCase } from './application/use-cases/authorize-roster-access.use-case';
@@ -67,7 +75,7 @@ import { OrganizationRegistrationController } from './presentation/organization-
     CloseRequestingAccountUseCase,
     ExpireOverdueRegistrationRequestsUseCase,
   ],
-  controllers: [OrganizationMembershipController, FirstAdministratorAuditController, RosterAccessController, OrganizationRegistrationController, IdentitySessionController, AccountInvitationsController],
+  controllers: [OrganizationMembershipController, FirstAdministratorAuditController, RosterAccessController, OrganizationRegistrationController, IdentitySessionController, AccountInvitationsController, AccountRecoveryController],
   providers: [
     RevokeOrganizationMembershipUseCase,
     AuthorizeRosterAccessUseCase,
@@ -93,6 +101,13 @@ import { OrganizationRegistrationController } from './presentation/organization-
     IssueAccountInvitationUseCase,
     ConfirmAccountInvitationUseCase,
     PgAccountInvitationRepository,
+    PgAccountRecoveryRepository,
+    { provide: ACCOUNT_RECOVERY_REPOSITORY, useExisting: PgAccountRecoveryRepository },
+    RecoveryTokenAdapter,
+    { provide: RECOVERY_TOKEN_PORT, useExisting: RecoveryTokenAdapter },
+    RequestAccountRecoveryUseCase,
+    CompleteAccountRecoveryUseCase,
+    AccountRecoveryDeliveryRunner,
     AccountInvitationRetentionScheduler,
     PgAccountConfirmationRateLimiter,
     { provide: ACCOUNT_CONFIRMATION_RATE_LIMITER, useExisting: PgAccountConfirmationRateLimiter },

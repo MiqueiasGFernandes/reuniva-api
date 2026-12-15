@@ -21,7 +21,8 @@ export class ResendEmailAdapter implements IEmailGatewayPort {
       await delay(250);
       try {
         await this.sendOnce(body, headers);
-      } catch {
+      } catch (retryError) {
+        if (retryError instanceof EmailDeliveryRejectedError) throw retryError;
         throw new Error('Não foi possível confirmar o envio.');
       }
     }

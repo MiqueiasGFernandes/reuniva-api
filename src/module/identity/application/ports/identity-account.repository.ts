@@ -4,7 +4,7 @@ import type { AccountEntity } from '../../domain/entities/account.entity';
 export const IDENTITY_ACCOUNT_REPOSITORY = Symbol('IDENTITY_ACCOUNT_REPOSITORY');
 
 export interface IIdentityAccountRepositoryPort {
-  createSession(accountId: string, accessToken: string, createdAt: number): Promise<void>;
+  createSession(accountId: string, expectedPasswordHash: string, accessToken: string, createdAt: number): Promise<boolean>;
   findActiveAccountIdBySessionToken(accessToken: string): Promise<string | null>;
   revokeSession(accessToken: string): Promise<void>;
   findById(id: string): Promise<AccountEntity | null>;

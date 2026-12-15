@@ -26,7 +26,8 @@ export class CreateSessionUseCase implements ICreateSessionUseCase {
     if (!account?.isActive() || !passwordIsValid) throw new InvalidCredentialsError();
 
     const accessToken = this.accessTokenPort.generate();
-    await this.accounts.createSession(account.id, accessToken, await this.clock.now());
+    const created = await this.accounts.createSession(account.id, account.passwordHash, accessToken, await this.clock.now());
+    if (!created) throw new InvalidCredentialsError();
     this.logger.log({ context: CreateSessionUseCase.name, event: 'session_created', message: 'Sessão de acesso iniciada.' });
     return accessToken;
   }

@@ -11,13 +11,31 @@ import type { IIdentityAccountRepositoryPort } from '../application/ports/identi
 export class PgIdentityAccountRepository implements IIdentityAccountRepositoryPort {
   constructor(@Inject(REGISTRATION_POOL) private readonly pool: Pool | null) {}
 
-  async createSession(accountId: string, accessToken: string, createdAt: number): Promise<void> {
+  async createSession(accountId: string, expectedPasswordHash: string, accessToken: string, createdAt: number): Promise<boolean> {
     if (!this.pool) throw new Error('Identity database unavailable');
-    await this.pool.query(
-      `INSERT INTO identity_sessions (id, account_id, token_hash, created_at, expires_at)
-       VALUES (gen_random_uuid(), $1, $2, $3, $4)`,
-      [accountId, createHash('sha256').update(accessToken).digest(), new Date(createdAt), new Date(createdAt + 24 * 60 * 60 * 1000)],
-    );
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows: [account] } = await client.query<{ state: string; password_hash: string }>(
+        'SELECT state, password_hash FROM identity_accounts WHERE id = $1 FOR UPDATE', [accountId],
+      );
+      if (!account || account.state !== 'active' || account.password_hash !== expectedPasswordHash) {
+        await client.query('COMMIT');
+        return false;
+      }
+      await client.query(
+        `INSERT INTO identity_sessions (id, account_id, token_hash, created_at, expires_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4)`,
+        [accountId, createHash('sha256').update(accessToken).digest(), new Date(createdAt), new Date(createdAt + 24 * 60 * 60 * 1000)],
+      );
+      await client.query('COMMIT');
+      return true;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async findActiveAccountIdBySessionToken(accessToken: string): Promise<string | null> {

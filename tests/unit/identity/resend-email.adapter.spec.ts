@@ -1,3 +1,4 @@
+import { EmailDeliveryRejectedError } from '../../../src/module/identity/application/ports/email-gateway.port';
 import { ResendEmailAdapter } from '../../../src/module/identity/infrastructure/providers/resend-email.adapter';
 
 describe('Resend email adapter', () => {
@@ -36,6 +37,14 @@ describe('Resend email adapter', () => {
     expect(requests[0]?.headers).toMatchObject({ 'Idempotency-Key': 'invitation/test' });
     expect(requests[1]?.body).toBe(requests[0]?.body);
     expect(requests[1]?.headers).toEqual(requests[0]?.headers);
+  });
+
+  it('preserves a permanent rejection after a transient provider failure', async () => {
+    jest.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(new Response(message.to, { status: 422 }));
+    await expect(new ResendEmailAdapter().send(message, 'recovery/test'))
+      .rejects.toBeInstanceOf(EmailDeliveryRejectedError);
   });
 
   it('omits provider details from delivery errors', async () => {
