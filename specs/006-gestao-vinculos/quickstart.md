@@ -33,3 +33,5 @@ As suítes focadas usam PostgreSQL descartável e gateway de e-mail substituído
 - `git diff --check`: passou.
 
 Os cenários acima validam SC-001–SC-006 com dados sintéticos. O envio real de e-mail não foi executado; ele exige configuração e autorização próprias e não é coberto pela evidência dos testes com gateway substituído.
+
+Após integrar `origin/main` em 2026-12-15, `npm run build` e `git diff --check` passaram. A primeira regressão atingiu o limite de cinco segundos na preparação da fixture de primeira designação. Com 15 segundos para esse hook, os oito testes da suíte passaram isoladamente e `npm test` passou com 45 suítes e 243 testes. As suítes de envio real ficaram fora dessa execução.

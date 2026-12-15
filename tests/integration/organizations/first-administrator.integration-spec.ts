@@ -5,7 +5,7 @@ import { startFirstAdministratorE2e } from '../../setup/first-administrator.fixt
 
 describe('first administrator atomic transactions', () => {
   let context: Awaited<ReturnType<typeof startFirstAdministratorE2e>>;
-  beforeEach(async () => { context = await startFirstAdministratorE2e(); });
+  beforeEach(async () => { context = await startFirstAdministratorE2e(); }, 15_000);
   afterEach(async () => { await context?.close(); });
 
   async function expectPendingWithoutAuthority() {
