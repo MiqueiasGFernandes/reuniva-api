@@ -1,12 +1,11 @@
-import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { PgIdentityAccountRepository } from '../../src/module/identity/infrastructure/pg-identity-account.repository';
 import { CryptoAccessTokenAdapter } from '../../src/module/identity/infrastructure/providers/crypto-access-token.adapter';
 import { createOrganizationDetailsFixture } from './organization-details.fixture';
 import { startOrganizationE2e } from './organization-e2e';
 
-export async function startRosterAccessE2e({ migrations = true, realDesignation = false }: { migrations?: boolean; realDesignation?: boolean } = {}) {
-  const context = await startOrganizationE2e({ realIdentity: true, realDesignation });
+export async function startRosterAccessE2e({ schemaVersion, realDesignation = false }: { schemaVersion?: 2; realDesignation?: boolean } = {}) {
+  const context = await startOrganizationE2e({ realIdentity: true, realDesignation, schemaVersion });
 
   try {
     const identities = new PgIdentityAccountRepository(context.pool);
@@ -49,10 +48,7 @@ export async function startRosterAccessE2e({ migrations = true, realDesignation 
     const churchA = await createOrganization(adminA);
     const churchB = await createOrganization(adminB);
 
-    if (migrations) {
-      for (const migration of ['003_create_organization_memberships.sql', '004_create_roster_access.sql', '006_roster_membership_end_audit.sql', '007_organization_membership_revocation_audit.sql']) {
-        await context.pool.query(await readFile(`database/migrations/${migration}`, 'utf8'));
-      }
+    if (schemaVersion === undefined) {
       for (const [organizationId, actor, isAdministrator] of [
         [churchA, adminA, true],
         [churchB, adminB, true],

@@ -41,7 +41,7 @@ Executar `tests/integration/identity/account-recovery.integration-spec.ts` contr
 
 ## Envio real opcional
 
-Com IAM-006 em `main`, configurar remetente e caixa autorizados, `RESEND_API_KEY` e chave HMAC num ambiente de validação. O teste fica desativado por padrão. Para executá-lo, usar `RUN_RESEND_E2E=1 npm run test:e2e -- --runTestsByPath tests/e2e/identity/account-recovery-delivery.e2e-spec.ts`. O fluxo envia um link para a caixa autorizada, confirma pela API local e inicia sessão com a senha nova. Registrar somente o resultado operacional, sem e-mail, senha, token ou conteúdo do link.
+Com IAM-006 em `main`, configurar remetente e caixa autorizados, `RESEND_API_KEY` e chave HMAC num ambiente de validação. Para executar o envio real de recuperação junto com o convite, configurar `RESEND_E2E_FROM`, `RESEND_E2E_TO` e `RESEND_E2E_ALLOWED_TO` no `.env`, com os dois destinatários iguais, e usar `npm run test:resend:e2e`. O fluxo envia um link para a caixa autorizada, confirma pela API local e inicia sessão com a senha nova. Registrar somente o resultado operacional, sem e-mail, senha, token ou conteúdo do link.
 
 ## Resultado local — 2026-12-15
 

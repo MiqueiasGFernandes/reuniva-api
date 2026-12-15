@@ -14,7 +14,7 @@ export async function startOrganizationMembershipE2e({ deliveryGateway, worker =
     },
   };
   const previousInvitationUrl = process.env.IDENTITY_INVITATION_PUBLIC_URL;
-  const context = await startOrganizationE2e({ realIdentity: true, accountRecovery: true, organizationMemberships: true, membershipWorker: worker, emailGateway });
+  const context = await startOrganizationE2e({ realIdentity: true, membershipWorker: worker, emailGateway });
   context.clock.time = Date.now();
   process.env.IDENTITY_INVITATION_PUBLIC_URL = context.url;
 

@@ -29,6 +29,7 @@
       "rootDir": ".",
       "testEnvironment": "node",
       "testMatch": ["<rootDir>/tests/e2e/**/*.e2e-spec.ts"],
+      "testPathIgnorePatterns": ["<rootDir>/tests/e2e/identity/(account-recovery-delivery|resend-delivery)\\.e2e-spec\\.ts$"],
       "moduleNameMapper": {
         "^@organizations/(.*)$": "<rootDir>/src/module/organizations/$1"
       },

@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { startRosterAccessE2e } from '../../setup/roster-access.fixture';
 
@@ -7,7 +6,6 @@ describe('first administrator persistence', () => {
   let membershipId: string;
   beforeAll(async () => {
     context = await startRosterAccessE2e();
-    await context.pool.query(await readFile('database/migrations/005_create_first_administrators.sql', 'utf8'));
     membershipId = (await context.pool.query('SELECT id FROM organization_memberships WHERE account_id = $1', [context.adminA.accountId])).rows[0].id;
   });
   afterAll(async () => { await context?.close(); });

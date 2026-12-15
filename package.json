@@ -9,6 +9,7 @@
     "build": "nest build",
     "test": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-all.json --runInBand",
     "test:e2e": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-e2e.json --runInBand",
+    "test:resend:e2e": "node --env-file-if-exists=.env -e \"const required = ['RESEND_API_KEY', 'RESEND_E2E_FROM', 'RESEND_E2E_TO', 'RESEND_E2E_ALLOWED_TO']; const missing = required.filter(key => !process.env[key]?.trim()); if (missing.length || process.env.RESEND_E2E_TO.trim() !== process.env.RESEND_E2E_ALLOWED_TO.trim()) { console.error(missing.length ? 'Missing required Resend E2E configuration: ' + missing.join(', ') : 'RESEND_E2E_TO must match RESEND_E2E_ALLOWED_TO.'); process.exit(1); }\" && node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-resend-e2e.json --runInBand",
     "test:unit": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-e2e.json --runInBand --testMatch '<rootDir>/tests/unit/**/*.spec.ts'",
     "test:integration": "node --env-file-if-exists=.env --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/jest-e2e.json --runInBand --testMatch '<rootDir>/tests/integration/**/*.integration-spec.ts'"
   },

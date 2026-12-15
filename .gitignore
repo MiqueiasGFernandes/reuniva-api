@@ -5,4 +5,5 @@ dist
 coverage
 build
 .env*
+!.env.example
 *.log

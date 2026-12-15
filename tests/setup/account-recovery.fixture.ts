@@ -10,7 +10,6 @@ export async function startAccountRecoveryE2e({ worker = true, emailGateway }: {
   let deliveryError: Error | undefined;
   const context = await startOrganizationE2e({
     realIdentity: true,
-    accountRecovery: true,
     recoveryWorker: worker,
     emailGateway: emailGateway ?? {
       async send(message, idempotencyKey) {

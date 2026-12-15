@@ -1,15 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { applyMigrations } from '../setup/migrations';
 import { startRosterAccessE2e } from '../setup/roster-access.fixture';
 
 describe('organization membership persistence', () => {
   let context: Awaited<ReturnType<typeof startRosterAccessE2e>>;
 
   beforeAll(async () => {
-    context = await startRosterAccessE2e({ migrations: false });
-    await context.pool.query(await readFile(
-      'database/migrations/003_create_organization_memberships.sql', 'utf8',
-    ));
+    context = await startRosterAccessE2e({ schemaVersion: 2 });
+    const snapshot = async () => ({
+      accounts: (await context.pool.query('SELECT * FROM identity_accounts ORDER BY id')).rows,
+      organizations: (await context.pool.query('SELECT * FROM organization_registrations ORDER BY organization_id')).rows,
+    });
+    const original = await snapshot();
+    await applyMigrations(context.pool, 2);
+    expect(await snapshot()).toEqual(original);
+    expect((await context.pool.query('SELECT id FROM organization_membership_invitations')).rows).toEqual([]);
   });
   afterAll(async () => { await context?.close(); });
   beforeEach(async () => { await context.pool.query('DELETE FROM organization_memberships'); });
