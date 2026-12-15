@@ -11,4 +11,4 @@ Identificador, e-mail normalizado, resumo único do segredo, instante de emissã
 
 ## Conta
 
-Reutilizar `identity_accounts` com e-mail normalizado, hash da senha e estado ativo após conclusão. O convite não cria registros de vínculo, de permissão ou de ficha.
+Reutilizar `identity_accounts` com e-mail normalizado, hash da senha e estado ativo após conclusão. O convite não cria registros de vínculo, de permissão ou de cadastro.

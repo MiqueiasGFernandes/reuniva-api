@@ -33,12 +33,12 @@ Uma pessoa sem conta precisa concluir o ingresso para poder iniciar uma sessão 
 ### US2 — Retomar um pedido ou usar conta existente (P1)
 
 1. Repetir a conclusão de um pedido já concluído preserva uma única conta para aquele pedido, inclusive em reenvios concorrentes.
-2. Uma ficha de membro preexistente, por si só, mantém a pessoa sem credenciais. Identificar uma conta preexistente preserva suas credenciais e a privacidade de seus vínculos.
+2. Um cadastro de membro preexistente, por si só, mantém a pessoa sem credenciais. Identificar uma conta preexistente preserva suas credenciais e a privacidade de seus vínculos.
 3. Pessoas homônimas podem concluir pedidos distintos com identidades próprias.
 
 ### US3 — Acessar somente os recursos autorizados (P1)
 
-1. Em um ensaio com duas igrejas, uma pessoa que conclui a criação da conta ou ingressa em A continua sem acesso às fichas, contagens e vínculos de B enquanto carecer das autorizações correspondentes.
+1. Em um ensaio com duas igrejas, uma pessoa que conclui a criação da conta ou ingressa em A continua sem acesso aos cadastros, contagens e vínculos de B enquanto carecer das autorizações correspondentes.
 2. Uma falha no ingresso pode ser diagnosticada pela etapa, com credenciais, tokens e dados sensíveis protegidos nas mensagens e nos registros operacionais.
 
 ### Casos de borda
@@ -52,7 +52,7 @@ Uma pessoa sem conta precisa concluir o ingresso para poder iniciar uma sessão 
 
 - **FR-001** — Oferecer um fluxo de ingresso para estabelecer uma identidade que possa se autenticar por IAM-001 após cumprir as condições aprovadas. A operação controlada deve conseguir enviar o link ao endereço convidado. No reenvio para o mesmo e-mail, o novo link passa a valer e substitui o anterior ainda pendente após o Resend aceitar o envio e a troca ser efetivada no banco.
 - **FR-002** — Orientar a pessoa sobre o próximo passo permitido quando a identificação ou verificação estiver incompleta, mantendo a autenticação indisponível até cumprir os requisitos.
-- **FR-003** — Preservar a titularidade e as credenciais das contas existentes. A ficha de membro segue independente da conta. O ingresso mantém privados os vínculos de uma conta existente.
+- **FR-003** — Preservar a titularidade e as credenciais das contas existentes. O cadastro de membro segue independente da conta. O ingresso mantém privados os vínculos de uma conta existente.
 - **FR-004** — Aplicar vínculo e permissão da igreja em cada operação protegida, mesmo com uma nova conta autenticada.
 - **FR-005** — Tratar a repetição da conclusão como o mesmo pedido enquanto o registro do convite estiver retido. Depois da exclusão, recusar a tentativa com a orientação genérica para convite indisponível. Pessoas homônimas conservam identidades distintas.
 - **FR-006** — Informar a etapa da falha por mensagens e registros operacionais, com exclusão de credenciais, tokens, dados pessoais sensíveis e filiação religiosa desses registros e mensagens.
@@ -60,7 +60,7 @@ Uma pessoa sem conta precisa concluir o ingresso para poder iniciar uma sessão 
 
 ### Entidades
 
-- **Conta de acesso** — Identidade usada para autenticar, independente da ficha de membro e dos vínculos com igrejas.
+- **Conta de acesso** — Identidade usada para autenticar, independente do cadastro de membro e dos vínculos com igrejas.
 - **Pedido de criação** — Unidade do ingresso cuja conclusão pode ser reconhecida em reenvios.
 
 ## Critérios de sucesso
@@ -69,7 +69,7 @@ Uma pessoa sem conta precisa concluir o ingresso para poder iniciar uma sessão 
 | --- | --- |
 | Primeiro acesso | **SC-001** — Uma identidade sintética válida autentica após concluir o ingresso e cumprir a verificação. Uma validação de entrega demonstra que o convite chega a uma caixa de e-mail real autorizada para o teste. Com envio simulado, verificar que a falha de reenvio mantém utilizável o link anterior dentro da validade original e que a aceitação seguida de efetivação invalida o link anterior. |
 | Cadastro incompleto | **SC-002** — A tentativa incompleta indica o próximo passo permitido e mantém a autenticação indisponível. |
-| Conta ou ficha preexistente | **SC-003** — A ficha isolada concede zero credenciais. A tentativa com conta existente preserva credenciais e revela zero vínculos. |
+| Conta ou cadastro preexistente | **SC-003** — O cadastro isolado concede zero credenciais. A tentativa com conta existente preserva credenciais e revela zero vínculos. |
 | Separação entre identidade e acesso | **SC-004** — O ensaio com duas igrejas recusa todas as operações sem vínculo e permissão aplicáveis, preservando a confidencialidade dos recursos. |
 | Repetição da criação | **SC-005** — Repetições de um pedido produzem uma conta. Dois pedidos válidos de homônimos produzem duas identidades. |
 | Privacidade | **SC-006** — O ensaio identifica a etapa de cada falha, sem exposição dos dados protegidos. |

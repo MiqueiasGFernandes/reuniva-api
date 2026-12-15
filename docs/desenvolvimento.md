@@ -11,7 +11,7 @@ inclui `event`, mensagem em português, contexto do caso de uso e `requestId`
 (nulo fora de requisições). Mudanças confirmadas usam `log`, consultas usam `debug`
 e verificações internas de acesso usam `verbose`; `LOG_LEVEL` mantém o filtro
 padrão do NestJS. Resumos de expiração ficam no caso de uso, sem repetição no
-agendador. Não incluir credenciais, dados pessoais nem conteúdo das fichas ou da
+agendador. Não incluir credenciais, dados pessoais nem conteúdo dos cadastros ou da
 auditoria nos logs.
 
 - `npm run build`: compila a aplicação.

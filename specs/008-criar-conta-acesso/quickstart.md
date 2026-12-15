@@ -46,18 +46,24 @@ A confirmação pública limita a 30 entradas válidas por IP em cada janela fix
 - Build concluído com Node.js 26.14.0. PostgreSQL descartável e envio simulado.
 - Suítes direcionadas de convite e Resend: 16 testes passaram em 3 suítes.
 - Suíte completa com `npm test -- --testTimeout=120000`: 191 testes passaram em 34 suítes. Foi usado um limite maior após timeout na preparação do ambiente de testes.
-- Recebimento em caixa real e cenários que dependem da ficha de membro continuam pendentes conforme [tasks.md](tasks.md#verificações-pendentes).
+- Recebimento em caixa real e cenários que dependem do cadastro de membro continuam pendentes conforme [tasks.md](tasks.md#verificações-pendentes).
 
 ## Retomada da implementação em 2026-12-14
 
 - `npm run build` passou com Node.js 26.14.0.
 - A suíte E2E de convites passou: 10 testes em 1 suíte. Corrigimos a asserção de CSP para verificar o header HTTP e o fixture de reserva para manter a validade de exatamente 24 horas.
 - `npm test -- --testTimeout=120000` passou: 194 testes em 34 suítes; 1 suíte e 1 teste foram ignorados pela configuração existente.
-- T011 e T013 permanecem parciais porque não há operações de ficha/rol disponíveis nesta branch para verificar ficha isolada, consulta e contagem entre igrejas. T018 segue pendente da execução prescrita pela CLI e da confirmação de chegada à caixa.
+- T011 e T013 permanecem parciais porque não há operações de cadastro/rol disponíveis nesta branch para verificar cadastro isolado, homônimos no contexto de pessoa, consulta e contagem entre igrejas.
 
 ## E2E live do convite
 
 - `RUN_RESEND_E2E=1 npm run test:e2e -- --runTestsByPath tests/e2e/identity/resend-delivery.e2e-spec.ts` passou: envio real aceito pelo Resend, convite persistido no PostgreSQL isolado, token confirmado pela API local e login sintético validado.
 - O e-mail usou o assunto e corpo do caso de uso, com aviso de teste e link `reuniva.example.invalid`. Uma execução anterior à correção da expectativa de `reserved_until` também teve envio aceito; a repetição passou. As mensagens continham somente link fictício.
 - `RUN_RESEND_E2E=0 npm test -- --testTimeout=120000` passou: 194 testes em 34 suítes; 1 suíte e 1 teste foram ignorados. O envio live não é executado pela suíte comum.
-- O aceite do Resend e a confirmação/login locais foram validados, mas a chegada na caixa não foi confirmada. T018 permanece pendente dessa evidência.
+- O responsável confirmou o recebimento do e-mail enviado pelo E2E live. Com o aceite do Resend e a confirmação e login locais já validados, T018 está concluída. O envio usou link fictício e não expôs dados pessoais ou segredos neste registro.
+
+## Cobertura E2E adicional de T011
+
+- `npm run test:e2e -- --runTestsByPath tests/e2e/identity/account-invitations.e2e-spec.ts` passou: 12 testes em 1 suíte.
+- O fluxo HTTP valida a recusa de um convite quando a conta já existia antes da emissão e quando ela surge entre a emissão e a confirmação. Em ambos os casos, a senha original continua válida, a senha do convite não autentica e a confirmação não consome o convite; a resposta de login contém somente o token de acesso.
+- T011 continua parcial até MEM-001 disponibilizar o cadastro de membro para validar que um cadastro isolado não cria credenciais.

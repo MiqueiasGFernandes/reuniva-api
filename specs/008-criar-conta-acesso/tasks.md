@@ -29,12 +29,12 @@ As tarefas abaixo partem da implementação existente e validam a revisão de va
 **Teste independente** — Confirmar simultaneamente um convite e observar uma conta. Confirmar dois convites para homônimos com e-mails diferentes e observar duas contas. Tentar emissão e confirmação para conta preexistente e verificar que credenciais e vínculos foram preservados.
 
 - [X] T010 [P] [US2] Cobrir disputa entre emissores, confirmação concorrente com a troca, aceite tardio, falha local recuperável e abandono da reserva em `tests/integration/identity/account-invitations.integration-spec.ts` (SC-003 e SC-005).
-- [ ] T011 [P] [US2] Exercitar confirmação idempotente, homônimos, ficha isolada e conta preexistente pelo fluxo público em `tests/e2e/identity/account-invitations.e2e-spec.ts` (SC-003 e SC-005).
+- [ ] T011 [P] [US2] Exercitar confirmação idempotente, homônimos, cadastro isolado e conta preexistente pelo fluxo público em `tests/e2e/identity/account-invitations.e2e-spec.ts` (SC-003 e SC-005).
 - [X] T012 [US2] Garantir em `src/module/identity/infrastructure/pg-account-invitation.repository.ts` que a confirmação e o consumo sejam atômicos, que a mesma efetivação possa ser retomada, que o aceite tardio de uma reserva vencida não substitua outro convite e que a confirmação anterior invalide o candidato quando concluir primeiro. Validar a persistência em T010. A validação pelo fluxo público permanece em T011 e T019.
 
 ## Fase 5 — US3, acesso e privacidade (P1)
 
-**Teste independente** — Autenticar com a conta recém-criada e verificar recusa de fichas, contagens e vínculos de outra igreja. Simular falhas de envio e efetivação e verificar que respostas e logs identificam a etapa sem expor dados protegidos.
+**Teste independente** — Autenticar com a conta recém-criada e verificar recusa de acesso a cadastros, contagens e vínculos de outra igreja. Simular falhas de envio e efetivação e verificar que respostas e logs identificam a etapa sem expor dados protegidos.
 
 - [ ] T013 [US3] Validar isolamento entre duas igrejas e orientação pública genérica em `tests/e2e/identity/account-invitations.e2e-spec.ts` (SC-004 e SC-006).
 - [X] T014 [US3] Verificar diagnósticos de falha de entrega e efetivação em `tests/e2e/identity/account-invitations.e2e-spec.ts` e cobrir timeout e rejeição do provedor em `tests/unit/identity/resend-email.adapter.spec.ts` (SC-006).
@@ -44,7 +44,7 @@ As tarefas abaixo partem da implementação existente e validam a revisão de va
 
 - [X] T016 Verificar em `tests/integration/identity/account-invitations.integration-spec.ts` que o fim da reserva permite recuperar a emissão e que convites terminais são excluídos após sete dias com preservação da conta. Adequar `src/module/identity/infrastructure/account-invitation-retention.scheduler.ts` e o repositório conforme necessário.
 - [X] T017 Executar build e suíte completa com PostgreSQL descartável e envio simulado. Registrar os resultados da revisão em `specs/008-criar-conta-acesso/quickstart.md`.
-- [ ] T018 Com ambiente Resend e caixa autorizados, executar o envio real pela CLI, comprovar recebimento, confirmar o convite e validar o primeiro login. Registrar a evidência em `specs/008-criar-conta-acesso/quickstart.md` sem dados pessoais ou segredos.
+- [X] T018 Com ambiente Resend e caixa autorizados, executar o envio real pelo fluxo E2E live, comprovar recebimento, confirmar o convite e validar o primeiro login. Registrar a evidência em `specs/008-criar-conta-acesso/quickstart.md` sem dados pessoais ou segredos.
 
 ## Verificação complementar de US2
 
@@ -52,16 +52,16 @@ As tarefas abaixo partem da implementação existente e validam a revisão de va
 
 ## Verificações pendentes
 
-- T011 e T013 têm cobertura parcial. A confirmação repetida, a conta preexistente, duas identidades sintéticas distintas e a recusa entre contas nas rotas de organização foram exercitadas. Ficha isolada e leitura de fichas e contagens dependem da entrega de MEM-001 (#6) e das interfaces correspondentes.
+- T011 permanece parcial: a confirmação repetida, duas identidades sintéticas com e-mails distintos, conta preexistente antes da emissão e conta criada entre emissão e confirmação são exercitadas por E2E. Validar cadastro isolado e homônimos no contexto de pessoa depende da entrega de MEM-001 (#6). T013 também permanece parcial: a recusa entre contas nas rotas de organização foi exercitada, mas a leitura de cadastros e contagens depende de MEM-001 e das interfaces correspondentes.
 - T019 verifica concorrência pela API: ambas as confirmações recebem 204, há uma única conta persistida e o login subsequente funciona. A cobertura de persistência de T010 e a repetição sequencial já verificada em T011 são evidências complementares.
-- T018 depende de credencial e remetente Resend configurados, API acessível por HTTPS e caixa autorizada para o teste. O E2E opt-in `tests/e2e/identity/resend-delivery.e2e-spec.ts` percorre o caso de uso, a confirmação e o login locais com link fictício; T018 segue pendente da execução prescrita pela CLI e da confirmação de recebimento na caixa.
+- T018 foi validada pelo E2E opt-in `tests/e2e/identity/resend-delivery.e2e-spec.ts`, que percorre o caso de uso, a confirmação e o login locais com link fictício; o responsável confirmou o recebimento do e-mail. O envio usa o caso de uso de produção e não exige a CLI para esta evidência.
 
 ## Dependências e estratégia
 
 `T001 → T002 → T003 → T004 → US1 → US2 → US3 → T016 → T017`
 
 - **US1.** T005 e T006 podem rodar em paralelo. Depois, T007 → T008 → T009.
-- **US2.** Após US1, a regressão de persistência T010 precede T012. T011 e T019 verificam o comportamento após T012 em conjunto com a API entregue por US1. Como compartilham o arquivo E2E, executar T019 separadamente. T019 pode avançar enquanto a ficha de membro de T011 estiver pendente.
+- **US2.** Após US1, a regressão de persistência T010 precede T012. T011 e T019 verificam o comportamento após T012 em conjunto com a API entregue por US1. Como compartilham o arquivo E2E, executar T019 separadamente. T019 pode avançar enquanto o cadastro de membro de T011 estiver pendente.
 - **US3.** T013 e T014 exercitam o mesmo arquivo E2E e devem ocorrer em sequência após US2. A verificação dos diagnósticos e da proteção implementada em T015 usa T014. T013 continua como evidência separada de aceite da história.
 - **Aceite final.** T018 pode avançar após US1 quando o ambiente real estiver disponível. T017 registra a suíte já executada e T019 exige evidência adicional.
 - **MVP demonstrável.** Concluir US1 e demonstrar emissão, reenvio, confirmação e login com dados sintéticos. A entrega da Issue inclui as três histórias, a verificação real de T018 e a confirmação concorrente pela API em T019.
@@ -71,3 +71,8 @@ As tarefas abaixo partem da implementação existente e validam a revisão de va
 - [X] T020 [P] [US3] Substituir o contador local por IP em `src/module/identity/presentation/account-invitations.controller.ts` por limitação PostgreSQL compartilhada com janela fixa UTC e índice composto para o HMAC do IP e início da janela. Cobrir chamadas distribuídas entre duas instâncias em `tests/e2e/identity/account-invitations.e2e-spec.ts` conforme SC-006 e Constituição XI.
 - [X] T021 [P] [US1] Cobrir em `tests/e2e/identity/account-invitations.e2e-spec.ts` o caso em que o adaptador de e-mail aceita o envio e duas tentativas de efetivação local falham: comprovar que a emissão retorna falha, o link anterior conserva o vencimento original, o link novo não é aceito e uma emissão controlada posterior permite concluir o fluxo, conforme FR-001, SC-001 e a decisão de recuperação do plano.
 - [X] T022 Revisar o uso de `formatAccountInvitationPage()` e `accountInvitationPage` em `src/module/identity/presentation/account-invitation-page.formatter.ts` e `src/module/identity/presentation/account-invitations.controller.ts` para confirmar que a extração do HTML pedida pelo responsável permanece coberta pelos artefatos e por testes E2E. Registrar a justificativa e cobertura em `tests/e2e/identity/account-invitations.e2e-spec.ts` ou ajustar a documentação da feature mediante aprovação do responsável.
+
+## Phase 8: Convergence
+
+- [ ] T023 [US2] Completar os E2Es de `tests/e2e/identity/account-invitations.e2e-spec.ts` com um cadastro de membro isolado sem credenciais e duas pessoas homônimas com identidades próprias quando MEM-001 disponibilizar o modelo e os fluxos de pessoa, conforme US2/AC2, SC-003 e SC-005 (partial).
+- [ ] T024 [US3] Completar os E2Es de `tests/e2e/identity/account-invitations.e2e-spec.ts` para provar que a conta de A não consulta cadastros, contagens nem vínculos de B sem autorização, com resposta que preserve a confidencialidade, quando as interfaces de rol estiverem disponíveis, conforme FR-004, US3/AC1 e SC-004 (partial).

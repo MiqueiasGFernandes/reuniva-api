@@ -33,8 +33,8 @@ A camada de aplicação coordena o caso de uso pelas portas. A confirmação val
 | Critério | Verificação |
 | --- | --- |
 | SC-001 e SC-002 | Recebimento em caixa de e-mail autorizada, recusa de login antes da confirmação, orientação de retomada, vencimento no limite de 24 horas, autenticação após a confirmação e troca do link somente após aceite e efetivação local. |
-| SC-003 | E-mail existente, inclusive de conta encerrada, preserva a conta, credenciais e vínculos. Ficha isolada segue sem credencial. A evidência dessa regra em T011 depende da entrega de MEM-001 (#6). |
-| SC-004 | Uma conta recém-criada inicia sessão e recebe recusa ao tentar operação protegida sem vínculo e permissão. T013 deve verificar diretamente fichas, contagens e vínculos entre duas igrejas quando as interfaces correspondentes estiverem disponíveis. |
+| SC-003 | E-mail existente, inclusive de conta encerrada, preserva a conta, credenciais e vínculos. Cadastro isolado segue sem credencial. A evidência dessa regra em T011 depende da entrega de MEM-001 (#6). |
+| SC-004 | Uma conta recém-criada inicia sessão e recebe recusa ao tentar operação protegida sem vínculo e permissão. T013 deve verificar diretamente cadastros, contagens e vínculos entre duas igrejas quando as interfaces correspondentes estiverem disponíveis. |
 | SC-005 | Confirmações simultâneas do mesmo convite produzem uma conta. T010 verifica a persistência e T019 verifica duas confirmações concorrentes pela API e o login subsequente. Após a exclusão do convite, repetir a confirmação recebe orientação genérica. Pedidos distintos para pessoas homônimas com e-mails diferentes também permanecem distintos. |
 | SC-006 | Respostas e logs de falha são inspecionados para verificar ausência de dados protegidos. |
 

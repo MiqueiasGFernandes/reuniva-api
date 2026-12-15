@@ -11,6 +11,7 @@ import { AppModule } from '../../../src/app.module';
 import { configureHttp } from '../../../src/main';
 import { REGISTRATION_POOL } from '../../../src/module/organizations/infrastructure/registration-pool.token';
 import { REGISTRATION_MAC_KEYS } from '../../../src/module/organizations/application/dtos/registration-mac-keys.dto';
+import { hashPassword } from '../../../src/module/identity/infrastructure/providers/scrypt-password.provider';
 
 describe('account invitations', () => {
   const messages: { to: string; text: string }[] = [];
@@ -46,7 +47,8 @@ describe('account invitations', () => {
 
   const confirm = (token: string, candidate = password) =>
     post('identity/account-invitations/confirm', { token, password: candidate });
-  const login = (email: string) => post('identity/sessions', { email, password });
+  const login = (email: string, candidate = password) =>
+    post('identity/sessions', { email, password: candidate });
 
   it('serves the formatted invitation page with a matching script policy', async () => {
     const response = await fetch(`${context.url}/api/v1/identity/account-invitations/confirm`);
@@ -168,6 +170,52 @@ describe('account invitations', () => {
     expect((await login(email)).status).toBe(200);
     expect((await context.pool.query('SELECT id, password_hash FROM identity_accounts WHERE email = $1', [email])).rows)
       .toEqual(rows);
+  });
+
+  it('does not replace a preexisting account when an invitation is issued', async () => {
+    const email = 'preexisting@example.test';
+    const existingPassword = 'the existing synthetic passphrase';
+    const passwordHash = await hashPassword(existingPassword);
+    await context.pool.query(
+      `INSERT INTO identity_accounts (id, email, password_hash, state, created_at, updated_at)
+       VALUES ($1, $2, $3, 'active', now(), now())`,
+      [randomUUID(), email, passwordHash],
+    );
+
+    await expect(context.app.get(IssueAccountInvitationUseCase).execute(email, context.url))
+      .rejects.toThrow('Falha na efetivação do convite de acesso.');
+    const candidate = new URL(messages.at(-1)!.text.match(/https?:\/\/\S+/)![0]).hash.slice(1);
+    expect((await confirm(candidate)).status).toBe(410);
+
+    const loginResponse = await login(email, existingPassword);
+    expect(loginResponse.status).toBe(200);
+    expect(Object.keys(await loginResponse.json())).toEqual(['accessToken']);
+    expect((await login(email)).status).toBe(401);
+    expect((await context.pool.query(
+      'SELECT password_hash FROM identity_accounts WHERE email = $1', [email],
+    )).rows).toEqual([{ password_hash: passwordHash }]);
+  });
+
+  it('preserves an existing account if one appears before invitation confirmation', async () => {
+    const email = 'account-created-during-invitation@example.test';
+    const token = await invite(email);
+    const existingPassword = 'the existing synthetic passphrase';
+    const passwordHash = await hashPassword(existingPassword);
+    await context.pool.query(
+      `INSERT INTO identity_accounts (id, email, password_hash, state, created_at, updated_at)
+       VALUES ($1, $2, $3, 'active', now(), now())`,
+      [randomUUID(), email, passwordHash],
+    );
+
+    expect((await confirm(token)).status).toBe(410);
+    expect((await login(email, existingPassword)).status).toBe(200);
+    expect((await login(email)).status).toBe(401);
+    expect((await context.pool.query(
+      `SELECT accounts.password_hash, invitations.consumed_at
+       FROM identity_accounts AS accounts
+       JOIN identity_account_invitations AS invitations ON invitations.email = accounts.email
+       WHERE accounts.email = $1`, [email],
+    )).rows).toEqual([{ password_hash: passwordHash, consumed_at: null }]);
   });
 
   it('creates distinct identities for different invited email addresses', async () => {
