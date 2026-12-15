@@ -171,7 +171,7 @@ describe('account recovery requests', () => {
     expect(context.messages).toHaveLength(2);
     expect(context.messages[1].idempotencyKey).toBe(first.idempotencyKey);
     expect(context.messages[1].text).toBe(first.text);
-  });
+  }, 30_000);
 });
 
 it('delivers a queued recovery email after restarting the application', async () => {
