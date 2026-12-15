@@ -57,3 +57,5 @@ na Issue organiza o backlog, mas não permite iniciar uma dependência antes de 
 pré-requisitos. Se o projeto GitHub oferecer campos de prioridade/status e
 tasklists/sub-issues, use-os como controle; `tasks.md` é o detalhamento técnico
 subordinado e deve apontar para a Issue, nunca competir com ela.
+
+Para executar uma Issue do backlog até o deploy, use a [skill feature-harness](../.agents/skills/feature-harness/SKILL.md).
