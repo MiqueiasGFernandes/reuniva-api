@@ -3,10 +3,8 @@ import { ResendEmailAdapter } from '../../../src/module/identity/infrastructure/
 import type { IEmailGatewayPort } from '../../../src/module/identity/application/ports/email-gateway.port';
 import { startAccountRecoveryE2e } from '../../setup/account-recovery.fixture';
 
-const liveResendTest = process.env.RUN_RESEND_E2E === '1' ? it : it.skip;
-
 describe('Resend live account recovery E2E', () => {
-  liveResendTest('delivers a recovery link, confirms it locally, and logs in', async () => {
+  it('delivers a recovery link, confirms it locally, and logs in', async () => {
     const email = process.env.RESEND_E2E_TO;
     const from = process.env.RESEND_E2E_FROM;
     if (!email || !from || !process.env.RESEND_API_KEY) {

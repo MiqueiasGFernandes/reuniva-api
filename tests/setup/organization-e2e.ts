@@ -4,7 +4,7 @@ import { Test } from '@nestjs/testing';
 import { faker } from '@faker-js/faker';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { applyMigrations } from './migrations';
 import { Pool } from 'pg';
 import { REGISTRATION_CLOCK } from '@organizations/application/ports/registration-clock.port';
 import { REGISTRATION_DESIGNATION } from '@organizations/application/ports/registration-designation.port';
@@ -17,9 +17,11 @@ import { REGISTRATION_POOL } from '@organizations/infrastructure/registration-po
 import { PgRegistrationTransaction } from '@organizations/infrastructure/pg-organization-registration.repository';
 import { AppModule } from '../../src/app.module';
 import { configureHttp } from '../../src/main';
+import { AccountInvitationRetentionScheduler } from '../../src/module/identity/infrastructure/account-invitation-retention.scheduler';
 import { AccountRecoveryDeliveryRunner } from '../../src/module/identity/infrastructure/account-recovery-delivery.runner';
+import { MembershipInvitationRunner } from '../../src/module/organizations/infrastructure/membership-invitation.runner';
 
-export async function startOrganizationE2e({ realIdentity = false, realDesignation = false, accountRecovery = false, recoveryWorker = false, emailGateway }: { realIdentity?: boolean; realDesignation?: boolean; accountRecovery?: boolean; recoveryWorker?: boolean; emailGateway?: IEmailGatewayPort } = {}) {
+export async function startOrganizationE2e({ realIdentity = false, realDesignation = false, schemaVersion, recoveryWorker = false, membershipWorker = false, emailGateway }: { realIdentity?: boolean; realDesignation?: boolean; schemaVersion?: 2; recoveryWorker?: boolean; membershipWorker?: boolean; emailGateway?: IEmailGatewayPort } = {}) {
   faker.seed(1001);
   const address = execFileSync('docker', [
     'compose', '-f', 'docker-compose.yml', 'port', 'database', '5432',
@@ -43,20 +45,7 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
   let app: INestApplication | undefined;
   try {
     await admin.query(`CREATE SCHEMA ${schema}`);
-    await pool.query(await readFile(
-      'database/migrations/001_create_organization_registrations.sql', 'utf8',
-    ));
-    await pool.query(await readFile('database/migrations/002_create_identity.sql', 'utf8'));
-    if (accountRecovery) {
-      await pool.query(await readFile('database/migrations/003_create_organization_memberships.sql', 'utf8'));
-    }
-    await pool.query(await readFile('database/migrations/008_create_account_invitations.sql', 'utf8'));
-    await pool.query(await readFile('database/migrations/009_stage_account_invitation_delivery.sql', 'utf8'));
-    await pool.query(await readFile('database/migrations/010_account_confirmation_rate_limits.sql', 'utf8'));
-    if (accountRecovery) {
-      await pool.query(await readFile('database/migrations/011_create_identity_recovery_infrastructure.sql', 'utf8'));
-      await pool.query(await readFile('database/migrations/012_remove_recovery_delivery_attempt_limit.sql', 'utf8'));
-    }
+    await applyMigrations(pool, 0, schemaVersion);
     const clock = { time: Date.parse('2026-12-04T12:00:00Z'), now() { return this.time; } };
     await pool.query('CREATE TABLE test_accounts (id text PRIMARY KEY, active boolean NOT NULL)');
     await pool.query("INSERT INTO test_accounts VALUES ('owner', true), ('other', true)");
@@ -98,15 +87,22 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
         return true;
       },
     };
-    async function launch(runRecoveryWorker: boolean) {
+    async function launch(runRecoveryWorker: boolean, runMembershipWorker = membershipWorker) {
       const testingModule = Test.createTestingModule({ imports: [AppModule] })
         .overrideProvider(REGISTRATION_POOL).useValue(pool)
         .overrideProvider(REGISTRATION_CLOCK).useValue(clock)
         .overrideProvider(REGISTRATION_MAC_KEYS).useValue({
           currentVersion: 1, keys: new Map([[1, Buffer.alloc(32, 1)]]),
         });
+      if (schemaVersion === 2) testingModule.overrideProvider(AccountInvitationRetentionScheduler).useValue({});
       if (!runRecoveryWorker) {
         testingModule.overrideProvider(AccountRecoveryDeliveryRunner).useValue({
+          onApplicationBootstrap() {},
+          onModuleDestroy() {},
+        });
+      }
+      if (!runMembershipWorker) {
+        testingModule.overrideProvider(MembershipInvitationRunner).useValue({
           onApplicationBootstrap() {},
           onModuleDestroy() {},
         });
@@ -121,7 +117,11 @@ export async function startOrganizationE2e({ realIdentity = false, realDesignati
       return app;
     }
     const firstApp = await launch(recoveryWorker);
-    return { app: firstApp, pool, clock, controls, url: await firstApp.getUrl(), close, async restartRecoveryWorker() {
+    return { app: firstApp, pool, clock, controls, url: await firstApp.getUrl(), close, async restart({ membershipWorker: runWorker = membershipWorker } = {}) {
+      await app?.close();
+      app = undefined;
+      return launch(recoveryWorker, runWorker);
+    }, async restartRecoveryWorker() {
       await app?.close();
       app = undefined;
       await launch(true);

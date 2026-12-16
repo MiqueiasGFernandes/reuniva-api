@@ -18,6 +18,7 @@ auditoria nos logs.
 - `npm run test:unit`: executa os testes unitários.
 - `npm run test:integration`: executa os testes de integração.
 - `npm run test:e2e`: executa a suíte configurada em `tests/jest-e2e.json`.
+- `npm run test:resend:e2e`: executa somente os E2E que enviam e-mail real, após validar as credenciais e o destinatário autorizado.
 
 Consulte o [guia do harness E2E](guia-harness.md) para executar a suíte com envio real desativado e acompanhar as prioridades de evolução.
 

@@ -4,10 +4,8 @@ import { IssueAccountInvitationUseCase } from '../../../src/module/identity/appl
 import type { IEmailGatewayPort } from '../../../src/module/identity/application/ports/email-gateway.port';
 import { startOrganizationE2e } from '../../setup/organization-e2e';
 
-const liveResendTest = process.env.RUN_RESEND_E2E === '1' ? it : it.skip;
-
 describe('Resend live invitation E2E', () => {
-  liveResendTest('sends a real invitation, confirms it locally, and logs in', async () => {
+  it('sends a real invitation, confirms it locally, and logs in', async () => {
     const email = process.env.RESEND_E2E_TO;
     const from = process.env.RESEND_E2E_FROM;
     if (!email || !from || !process.env.RESEND_API_KEY) {

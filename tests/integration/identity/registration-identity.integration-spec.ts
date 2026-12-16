@@ -1,3 +1,4 @@
+import { applyMigrations } from '../../setup/migrations';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { Pool } from 'pg';
@@ -21,7 +22,7 @@ describe('registration identity integration', () => {
         const admin = new Pool({ connectionString: databaseUrl });
         await admin.query(`CREATE SCHEMA ${schema}`);
         pool = new Pool({ connectionString: databaseUrl, options: `-c search_path=${schema}` });
-        await pool.query(await import('node:fs/promises').then(fs => fs.readFile('database/migrations/002_create_identity.sql', 'utf8')));
+        await applyMigrations(pool);
         await admin.end();
       });
 

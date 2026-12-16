@@ -15,8 +15,8 @@ Para conduzir uma Issue pelo SDD, revisar o PR e acompanhar o deploy, use a [ski
 
 ## P0 — Tornar a execução segura e reproduzível
 
-- [ ] **Separar testes locais e envios reais.** Hoje os [scripts](../package.json) carregam o .env e dois testes usam it.skip conforme RUN_RESEND_E2E. Separar a seleção das suítes no Jest. Garantir que npm test e npm run test:e2e nunca enviem e-mail mesmo com a variável ativa. O comando exclusivo de envio deve falhar antes da primeira chamada se faltar credencial, remetente ou destinatário de teste autorizado.
-- [ ] **Aplicar o schema completo.** Hoje o setup e as fixtures de [rol](../tests/setup/roster-access.fixture.ts) e [primeiro administrador](../tests/setup/first-administrator.fixture.ts) selecionam migrations em ordens diferentes. Aplicar todas as [migrations](../database/migrations/) em ordem numérica no caminho padrão, sem duplicar aplicações. Reservar schemas parciais para testes explícitos de atualização ou falha. Validar banco vazio e atualização de uma versão anterior com dados sintéticos preservados.
+- [x] **Separar testes locais e envios reais.** [Configurações Jest](../tests/jest-all.json) excluem os dois testes de envio real das suítes locais, que ficam selecionados somente em [jest-resend-e2e.json](../tests/jest-resend-e2e.json). `npm run test:resend:e2e` valida chave, remetente, destinatário e igualdade com o destinatário autorizado antes de iniciar o Jest.
+- [x] **Aplicar o schema completo.** O [setup](../tests/setup/migrations.ts) aplica as migrations em ordem numérica em cada schema novo. O [teste de atualização](../tests/integration/organization-memberships.integration-spec.ts) cria contas e organizações na versão 002, aplica as migrations seguintes e compara os registros completos.
 - [ ] **Oferecer um comando único local e no CI.** Após npm ci, subir o banco, aguardar saúde, executar a suíte e liberar os recursos em sucesso, falha e interrupção. Preservar o código de saída. Testar duas execuções simultâneas com projetos Compose distintos e confirmar que encerrar uma mantém a outra ativa.
 - [ ] **Isolar o CI por branch.** O workflow recebe push e agrupa execuções por github.event.pull_request.number, ausente nesse evento. Usar workflow e github.ref na chave. Validar que dois pushes em branches distintas terminam e que um novo push na mesma branch substitui apenas a execução anterior.
 - [ ] **Provar repetibilidade.** Rodar a suíte duas vezes em banco limpo e em ordem aleatória com semente registrada. Reexecutar um caso isolado. Exigir resultados consistentes, sem dependência de ordem, variáveis de ambiente alteradas, conexões abertas ou workers residuais.
@@ -51,7 +51,6 @@ Use a versão de Node indicada em [.nvmrc](../.nvmrc) e Docker Compose. Execute 
 ```sh
 (
   set -e
-  export RUN_RESEND_E2E=0
   export COMPOSE_PROJECT_NAME="reuniva-e2e-$$"
   npm ci
   trap 'docker compose -f docker-compose.yml down' EXIT
@@ -60,6 +59,6 @@ Use a versão de Node indicada em [.nvmrc](../.nvmrc) e Docker Compose. Execute 
 )
 ```
 
-Para reproduzir apenas a entrega de recuperação, substitua a última linha de teste por `npm run test:e2e -- --runTestsByPath tests/e2e/identity/account-recovery-delivery.e2e-spec.ts`. Para validar como no merge-gate, execute `npm run build` e `npm test` com o banco ativo. Os dois testes externos ficam ignorados na execução local atual.
+Para validar como no merge-gate, execute `npm run build` e `npm test` com o banco ativo. Os envios reais só rodam com `npm run test:resend:e2e`, após configurar `RESEND_API_KEY`, `RESEND_E2E_FROM`, `RESEND_E2E_TO` e `RESEND_E2E_ALLOWED_TO` no `.env`. O destinatário efetivo precisa corresponder exatamente ao destinatário autorizado.
 
 **Critério de conclusão** — em um checkout limpo, uma pessoa consegue executar as jornadas críticas, reproduzir uma falha do CI e encerrar o ambiente sem resíduos. A validação externa tem evidência própria e nenhuma execução comum precisa de credenciais do provedor.
