@@ -67,8 +67,16 @@ describe('organization membership invitations', () => {
     expect(active.rows).toHaveLength(0);
   });
 
-  it('allows only the latest replacement and activates the replacement permissions', async () => {
+  it('activates only the latest invitation permissions in A and preserves access in B', async () => {
     const email = context.administratorB.email;
+    const membershipB = await context.pool.query<{ id: string }>(
+      'SELECT id FROM organization_memberships WHERE organization_id = $1 AND account_id = $2 AND ended_at IS NULL',
+      [context.organizationB, context.administratorB.accountId],
+    );
+    await context.pool.query(
+      "INSERT INTO roster_permissions (membership_id, capability) VALUES ($1, 'read')",
+      [membershipB.rows[0].id],
+    );
     const replaced = await invite(email, ['read']);
     const current = await invite(email, ['maintenance']);
     const oldAcceptance = await post('membership-invitations/accept', { token: replaced.token }, context.administratorB.authorization);
@@ -84,6 +92,14 @@ describe('organization membership invitations', () => {
     expect(oldAcceptance.status).toBe(404);
     expect(accepted.status).toBe(204);
     expect(permissions.rows.map((row) => row.capability)).toEqual(['maintenance']);
+    const accessB = await context.pool.query<{ capability: string }>(
+      `SELECT permission.capability
+       FROM organization_memberships membership
+       JOIN roster_permissions permission ON permission.membership_id = membership.id
+       WHERE membership.id = $1 AND membership.ended_at IS NULL AND membership.is_administrator`,
+      [membershipB.rows[0].id],
+    );
+    expect(accessB.rows).toEqual([{ capability: 'read' }]);
   });
 
   it('rejects an expired invitation without creating a membership', async () => {
