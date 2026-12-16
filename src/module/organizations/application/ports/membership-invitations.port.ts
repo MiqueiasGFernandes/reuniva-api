@@ -20,6 +20,7 @@ export interface MembershipInvitationStatus {
   invitationId: string;
   status: MembershipInvitationState;
   expiresAt: number | null;
+  message?: string;
 }
 
 export interface PendingMembershipInvitationDelivery {
@@ -42,6 +43,6 @@ export interface IMembershipInvitationsPort {
   findActiveByToken(tokenHash: Buffer, occurredAt: number): Promise<{ email: string } | null>;
   status(organizationId: string, invitationId: string, actorAccountId: string): Promise<MembershipInvitationStatus | null>;
   cancel(organizationId: string, invitationId: string, actorAccountId: string, occurredAt: number): Promise<boolean>;
-  accept(tokenHash: Buffer, accountId: string, membershipId: string, occurredAt: number): Promise<boolean>;
+  accept(tokenHash: Buffer, accountId: string, membershipId: string): Promise<boolean>;
   leave(organizationId: string, accountId: string, occurredAt: number): Promise<void>;
 }

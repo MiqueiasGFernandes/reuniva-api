@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { MEMBERSHIP_INVITATIONS, type IMembershipInvitationsPort, type MembershipInvitationDelivery, type MembershipInvitationStatus } from '../application/ports/membership-invitations.port';
 import { REGISTRATION_IDENTITY, type IRegistrationIdentityPort } from '../application/ports/registration-identity.port';
 import { ROSTER_ACCESS, type IRosterAccessPort } from '../application/ports/roster-access.port';
+import { REGISTRATION_CLOCK, type IClockPort } from '../application/ports/registration-clock.port';
 import { MembershipInvitationError } from '../domain/exceptions/membership-invitation.error';
 import { PgTransaction } from './pg-transaction';
 
@@ -10,6 +11,7 @@ export class PgMembershipInvitationsRepository implements IMembershipInvitations
   constructor(
     @Inject(ROSTER_ACCESS) private readonly roster: IRosterAccessPort,
     @Inject(REGISTRATION_IDENTITY) private readonly identity: IRegistrationIdentityPort,
+    @Inject(REGISTRATION_CLOCK) private readonly clock: IClockPort,
   ) {}
 
   reserve(delivery: MembershipInvitationDelivery): Promise<void> {
@@ -111,13 +113,15 @@ export class PgMembershipInvitationsRepository implements IMembershipInvitations
          ORDER BY delivery_started_at, id FOR UPDATE SKIP LOCKED LIMIT 20`, [new Date(occurredAt)],
       );
       for (const row of expired.rows) await this.terminalize(client, row.id, 'failed', occurredAt);
+      // Reserve time for both provider attempts before its idempotency window closes.
       const claimed = await client.query<{
         id: string; email: string; idempotency_key: string; delivery_ciphertext: Buffer; delivery_key_version: number;
       }>(
         `WITH candidates AS (
            SELECT id FROM organization_membership_invitations
            WHERE state = 'pending' AND (delivery_lease_until IS NULL OR delivery_lease_until <= $1)
-           ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 20
+             AND delivery_started_at > $1::timestamptz - interval '24 hours' + interval '30 seconds'
+           ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1
          )
          UPDATE organization_membership_invitations AS invitations
          SET delivery_lease_until = $1::timestamptz + interval '60 seconds', delivery_attempts = delivery_attempts + 1
@@ -220,7 +224,7 @@ export class PgMembershipInvitationsRepository implements IMembershipInvitations
     });
   }
 
-  async accept(tokenHash: Buffer, accountId: string, membershipId: string, occurredAt: number): Promise<boolean> {
+  async accept(tokenHash: Buffer, accountId: string, membershipId: string): Promise<boolean> {
     const locator = await this.roster.transaction(transaction => PgTransaction.clientFor(transaction).query<{
       organization_id: string; inviter_account_id: string; email: string;
     }>(
@@ -230,13 +234,15 @@ export class PgMembershipInvitationsRepository implements IMembershipInvitations
     if (!initial) throw new MembershipInvitationError('notFound');
     return this.roster.transaction(async transaction => {
       const client = PgTransaction.clientFor(transaction);
+      let inviterActive = false;
       for (const id of [...new Set([accountId, initial.inviter_account_id])].sort()) {
-        if (!await this.identity.lockAccountAndCheckIfActive(transaction, id)) throw new MembershipInvitationError('notFound');
+        const active = await this.identity.lockAccountAndCheckIfActive(transaction, id);
+        if (id === accountId && !active) throw new MembershipInvitationError('notFound');
+        if (id === initial.inviter_account_id) inviterActive = active;
       }
       if (!await this.lockOrganization(client, initial.organization_id)) throw new MembershipInvitationError('notFound');
       const inviter = await this.roster.lockActiveMembership(transaction, initial.organization_id, initial.inviter_account_id);
       const recipient = await this.roster.lockActiveMembership(transaction, initial.organization_id, accountId);
-      if (!inviter?.isAdministrator) throw new MembershipInvitationError('notFound');
       await this.lockEmail(client, initial.organization_id, initial.email);
       const invitation = await client.query<{
         id: string; email: string; state: string; expires_at: Date; retention_until: Date | null;
@@ -247,8 +253,11 @@ export class PgMembershipInvitationsRepository implements IMembershipInvitations
       );
       const row = invitation.rows[0];
       if (!row) throw new MembershipInvitationError('notFound');
+      const occurredAt = await this.clock.now(transaction);
       if (row.state === 'accepted' && row.accepted_account_id === accountId && row.retention_until!.getTime() > occurredAt) return true;
-      if (row.state !== 'active' || row.expires_at.getTime() <= occurredAt) throw new MembershipInvitationError('notFound');
+      if (!inviterActive || !inviter?.isAdministrator || row.state !== 'active' || row.expires_at.getTime() <= occurredAt) {
+        throw new MembershipInvitationError('notFound');
+      }
       const account = await client.query<{ email: string }>('SELECT email FROM identity_accounts WHERE id = $1', [accountId]);
       if (!account.rows[0] || account.rows[0].email !== row.email) throw new MembershipInvitationError('notFound');
       if (recipient) throw new MembershipInvitationError('conflict');

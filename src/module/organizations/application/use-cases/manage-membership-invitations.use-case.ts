@@ -66,6 +66,7 @@ export class ManageMembershipInvitationsUseCase implements IManageMembershipInvi
     const message = {
       to: email,
       subject: 'Convite para participar de uma igreja no Reuniva',
+      from: process.env.IDENTITY_INVITATION_FROM,
       text: `Você recebeu um convite para participar de uma igreja no Reuniva.\n\nUse o link para aceitar o convite após entrar na sua conta. Se ainda não tiver uma conta, use a opção de criação de conta nesta página. O link expira em sete dias.\n\n${invitationLink.href}`,
     };
     const protectedDelivery = this.secrets.protect(JSON.stringify(message));
@@ -110,7 +111,7 @@ export class ManageMembershipInvitationsUseCase implements IManageMembershipInvi
     const result = await this.invitations.status(command.organizationId, command.invitationId, actor);
     if (!result) throw new MembershipInvitationError('notFound');
     this.logger.debug({ context: ManageMembershipInvitationsUseCase.name, event: 'membership_invitation_status_viewed', message: 'Estado de convite organizacional consultado.' });
-    return result;
+    return result.status === 'failed' ? { ...result, message: 'Envie um novo convite.' } : result;
   }
 
   private async startAccount(token: string) {
@@ -129,7 +130,7 @@ export class ManageMembershipInvitationsUseCase implements IManageMembershipInvi
   private async accept(token: string, authorization?: string): Promise<void> {
     const accountId = await this.authenticatedAccount(authorization);
     const membershipId = this.identifiers.generate<string>();
-    await this.invitations.accept(this.secrets.hash(token), accountId, membershipId, await this.clock.now());
+    await this.invitations.accept(this.secrets.hash(token), accountId, membershipId);
     this.logger.log({ context: ManageMembershipInvitationsUseCase.name, event: 'membership_invitation_accepted', message: 'Convite organizacional aceito.' });
   }
 

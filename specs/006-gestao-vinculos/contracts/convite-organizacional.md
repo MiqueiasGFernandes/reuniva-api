@@ -18,6 +18,7 @@ As rotas abaixo usam o prefixo /api/v1 e os erros seguem RFC 9457. UUIDs identif
 | POST /organizations/{organizationId}/membership-invitations | Sessão administrativa e autoridade na igreja. JSON com email e permissions, lista sem duplicatas com read e/ou maintenance | 201 com invitationId e expiresAt após efetivação. 202 com invitationId enquanto a troca estiver em recuperação |
 | GET /organizations/{organizationId}/membership-invitations/{invitationId} | Mesma autorização administrativa | 200 com status e expiresAt quando aplicável. Expor falha definitiva com orientação de reenvio |
 | POST /membership-invitations/start-account | JSON com token do convite vigente. O servidor obtém o e-mail do próprio convite | 202 com resposta uniforme para solicitação válida, exista ou não conta |
+| GET /membership-invitations/accept | Link do e-mail com segredo no fragmento | 200 com página para entrar e aceitar ou solicitar criação de conta |
 | POST /membership-invitations/accept | Sessão ativa e JSON com token. O e-mail da sessão deve corresponder ao destino | 204 no aceite efetivado ou repetição pelo destinatário durante a retenção, sem restaurar acesso |
 | DELETE /organizations/{organizationId}/membership-invitations/{invitationId} | Sessão administrativa e autoridade na igreja. Sem corpo | 204 após cancelar convite pendente |
 | DELETE /organizations/{organizationId}/memberships/current | Sessão da própria pessoa. Sem corpo | 204 após confirmar a saída e encerrar as permissões |

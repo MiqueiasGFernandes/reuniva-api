@@ -5,6 +5,8 @@ import { MEMBERSHIP_INVITATION_SECRET, type IMembershipInvitationSecretPort } fr
 import { MEMBERSHIP_INVITATIONS, type IMembershipInvitationsPort } from '../application/ports/membership-invitations.port';
 import { REGISTRATION_CLOCK, type IClockPort } from '../application/ports/registration-clock.port';
 
+const deliveriesPerRun = 20;
+
 @Injectable()
 export class MembershipInvitationRunner implements OnApplicationBootstrap, OnModuleDestroy {
   private timer: NodeJS.Timeout | undefined;
@@ -41,9 +43,9 @@ export class MembershipInvitationRunner implements OnApplicationBootstrap, OnMod
 
   private async process(): Promise<void> {
     try {
-      const now = await this.clock.now();
-      const pending = await this.invitations.claimPending(now);
-      for (const delivery of pending) {
+      for (let processed = 0; processed < deliveriesPerRun; processed++) {
+        const [delivery] = await this.invitations.claimPending(await this.clock.now());
+        if (!delivery) break;
         try {
           const message = JSON.parse(this.secrets.reveal(delivery.encryptedMessage, delivery.keyVersion)) as Parameters<IEmailGatewayPort['send']>[0];
           if (message.to !== delivery.email) throw new Error('Invitation delivery recipient mismatch');
@@ -51,7 +53,6 @@ export class MembershipInvitationRunner implements OnApplicationBootstrap, OnMod
           await this.invitations.activate(delivery.id, await this.clock.now());
         } catch (error) {
           if (error instanceof EmailDeliveryRejectedError) await this.invitations.fail(delivery.id, await this.clock.now());
-          else await this.invitations.release(delivery.id);
           this.logger.warn({ context: MembershipInvitationRunner.name, event: 'membership_invitation_delivery_retry', message: 'A entrega pendente de convite organizacional será retomada ou encerrada conforme o prazo do provedor.' });
         }
       }

@@ -1,3 +1,4 @@
+import { randomBytes, randomUUID } from 'node:crypto';
 import { startOrganizationMembershipE2e } from '../setup/organization-membership.fixture';
 import { EmailDeliveryRejectedError } from '../../src/module/identity/application/ports/email-gateway.port';
 import { MEMBERSHIP_INVITATIONS, type IMembershipInvitationsPort } from '../../src/module/organizations/application/ports/membership-invitations.port';
@@ -121,6 +122,17 @@ describe('organization membership invitation transactions', () => {
     expect(memberships.rows).toHaveLength(0);
   });
 
+  it('acknowledges an earlier acceptance after the inviting administrator loses authority', async () => {
+    const token = await issue();
+    const accept = () => post('membership-invitations/accept', { token }, context.invitee.authorization);
+    expect((await accept()).status).toBe(204);
+    await context.pool.query(
+      'UPDATE organization_memberships SET ended_at = now() WHERE organization_id = $1 AND account_id = $2',
+      [context.organizationA, context.administratorA.accountId],
+    );
+    expect((await accept()).status).toBe(204);
+  });
+
   it('keeps cancellation and acceptance consistent when they race', async () => {
     const token = await issue();
     const invitationId = (await context.pool.query<{ id: string }>(
@@ -211,6 +223,32 @@ describe('organization membership invitation transactions', () => {
     expect(context.messages[1].idempotencyKey).toBe(context.messages[0].idempotencyKey);
     expect(context.messages[1].text).toBe(context.messages[0].text);
   }, 15_000);
+
+  it('does not claim expired deliveries beyond a single cleanup batch', async () => {
+    const invitations = context.app.get<IMembershipInvitationsPort>(MEMBERSHIP_INVITATIONS);
+    const dayMs = 24 * 60 * 60 * 1000;
+    const occurredAt = context.clock.time - dayMs;
+    for (let index = 0; index < 21; index++) {
+      await invitations.reserve({
+        id: randomUUID(),
+        organizationId: context.organizationA,
+        email: `expired-${index}@example.test`,
+        inviterAccountId: context.administratorA.accountId,
+        grantsRead: true,
+        grantsMaintenance: false,
+        tokenHash: randomBytes(32),
+        idempotencyKey: randomUUID(),
+        encryptedMessage: Buffer.from('synthetic delivery'),
+        keyVersion: 1,
+        occurredAt,
+        expiresAt: occurredAt + 7 * dayMs,
+      });
+    }
+
+    expect(await invitations.claimPending(context.clock.time)).toEqual([]);
+    const pending = await context.pool.query("SELECT id FROM organization_membership_invitations WHERE state = 'pending'");
+    expect(pending.rows).toHaveLength(1);
+  });
 
   it('deletes terminal invitation data after retention without deleting audit history', async () => {
     const token = await issue();

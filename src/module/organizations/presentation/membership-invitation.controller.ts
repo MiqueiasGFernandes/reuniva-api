@@ -1,6 +1,9 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Post, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Headers, HttpCode, Param, ParseUUIDPipe, Post, Res, ValidationPipe } from '@nestjs/common';
 import { IssueMembershipInvitationDto, MembershipInvitationTokenDto } from '../application/dtos/membership-invitation.dto';
 import { ManageMembershipInvitationsUseCase } from '../application/use-cases/manage-membership-invitations.use-case';
+import { membershipInvitationPage } from './membership-invitation-page';
+
+const invitationBodyValidation = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true });
 
 @Controller()
 export class MembershipInvitationController {
@@ -9,17 +12,18 @@ export class MembershipInvitationController {
   @Post('organizations/:organizationId/membership-invitations')
   async issue(
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
-    @Body() body: IssueMembershipInvitationDto,
+    @Body(invitationBodyValidation) { email, permissions }: IssueMembershipInvitationDto,
     @Headers('authorization') authorization: string | undefined,
     @Res({ passthrough: true }) response: { status(code: number): unknown },
   ) {
-    const result = await this.invitations.execute({ action: 'issue', organizationId, authorization, ...body });
+    const result = await this.invitations.execute({ action: 'issue', organizationId, authorization, email, permissions });
     if (!result || !('statusCode' in result) || !('invitationId' in result)) throw new Error('Invalid invitation response');
     response.status(result.statusCode);
     return { invitationId: result.invitationId, expiresAt: result.expiresAt };
   }
 
   @Get('organizations/:organizationId/membership-invitations/:invitationId')
+  @Header('Cache-Control', 'no-store')
   status(
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
     @Param('invitationId', new ParseUUIDPipe()) invitationId: string,
@@ -30,14 +34,25 @@ export class MembershipInvitationController {
 
   @Post('membership-invitations/start-account')
   @HttpCode(202)
-  async startAccount(@Body() body: MembershipInvitationTokenDto) {
+  @Header('Cache-Control', 'no-store')
+  async startAccount(@Body(invitationBodyValidation) body: MembershipInvitationTokenDto) {
     const result = await this.invitations.execute({ action: 'startAccount', token: body.token });
     return result && 'message' in result ? { message: result.message } : {};
   }
 
+  @Get('membership-invitations/accept')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'no-store')
+  @Header('Referrer-Policy', 'no-referrer')
+  @Header('Content-Security-Policy', membershipInvitationPage.contentSecurityPolicy)
+  acceptPage(): string {
+    return membershipInvitationPage.html;
+  }
+
   @Post('membership-invitations/accept')
   @HttpCode(204)
-  accept(@Body() body: MembershipInvitationTokenDto, @Headers('authorization') authorization: string | undefined) {
+  @Header('Cache-Control', 'no-store')
+  accept(@Body(invitationBodyValidation) body: MembershipInvitationTokenDto, @Headers('authorization') authorization: string | undefined) {
     return this.invitations.execute({ action: 'accept', token: body.token, authorization });
   }
 

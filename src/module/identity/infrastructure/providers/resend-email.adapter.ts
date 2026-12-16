@@ -4,7 +4,7 @@ import { EmailDeliveryRejectedError, type IEmailGatewayPort } from '../../applic
 export class ResendEmailAdapter implements IEmailGatewayPort {
   async send(message: Parameters<IEmailGatewayPort['send']>[0], idempotencyKey?: string): Promise<void> {
     const apiKey = process.env.RESEND_API_KEY;
-    const from = process.env.IDENTITY_INVITATION_FROM;
+    const from = message.from ?? process.env.IDENTITY_INVITATION_FROM;
     if (!apiKey || !from) throw new EmailDeliveryRejectedError('Configuração de e-mail indisponível.');
 
     const body = JSON.stringify({ ...message, from });

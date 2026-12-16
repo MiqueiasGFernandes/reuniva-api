@@ -30,12 +30,32 @@ describe('organization membership invitations', () => {
     const invitation = await response.json() as { invitationId: string; expiresAt: string };
     const delivery = context.messages.at(-1)!;
     expect(delivery.to).toBe(email);
-    return { ...invitation, token: new URL(delivery.text.match(/https?:\/\/\S+/)![0]).hash.slice(1) };
+    const link = new URL(delivery.text.match(/https?:\/\/\S+/)![0]);
+    return { ...invitation, link, token: link.hash.slice(1) };
   }
+
+  it('rejects malformed request bodies before dispatching an invitation action', async () => {
+    const issuePath = `organizations/${context.organizationA}/membership-invitations`;
+    const overpost = await post(issuePath, {
+      email: context.invitee.email, permissions: ['read'], action: 'accept',
+    }, context.administratorA.authorization);
+    const invalidToken = await post('membership-invitations/start-account', { token: 42 });
+    expect(overpost.status).toBe(400);
+    expect(invalidToken.status).toBe(400);
+    expect(context.messages).toHaveLength(0);
+  });
 
   it('lets an existing account accept once and activates only the selected permissions', async () => {
     const email = context.invitee.email;
     const invitation = await invite(email);
+    const page = await fetch(invitation.link);
+    expect(page.status).toBe(200);
+    expect(page.headers.get('cache-control')).toBe('no-store');
+    expect(page.headers.get('content-security-policy')).toContain("connect-src 'self'");
+    const html = await page.text();
+    expect(html).toContain('Entrar e aceitar');
+    expect(html).toContain('Criar conta');
+    expect(html).not.toContain(invitation.token);
     const accepted = await post('membership-invitations/accept', { token: invitation.token }, context.invitee.authorization);
     const repeated = await post('membership-invitations/accept', { token: invitation.token }, context.invitee.authorization);
     expect(accepted.status).toBe(204);
