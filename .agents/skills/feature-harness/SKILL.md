@@ -7,6 +7,8 @@ description: Executa uma Issue da Reuniva do backlog ao deploy verificado, com S
 
 Use esta skill quando o responsável pedir a execução do ciclo completo. Trabalhe em uma Issue por vez. Registre Issue, branch, etapa, PR, SHA e evidências nos artefatos existentes ou na descrição do PR. Ao retomar, confira o estado remoto e continue da primeira etapa pendente.
 
+Quando a Issue estiver sob Autopilot do `reuniva-ai-factory`, siga o `feature-harness` da sessão líder no factory. Nesta API, use as instruções locais e as skills Spec Kit do checkout da Issue para o trabalho da funcionalidade.
+
 ## Seleção e checkout
 
 1. Consulte Issues abertas paginadas com `gh api 'repos/{owner}/{repo}/issues?state=open&per_page=100' --paginate`, excluindo PRs com `jq '.[] | select(has("pull_request") | not)'`. Leia a descrição, comentários, dependências e PRs da candidata. Aplique a ordem de prioridade e sequência em [Desenvolvimento e validação](../../../docs/desenvolvimento.md). Respeite bloqueios e uma Issue indicada explicitamente.

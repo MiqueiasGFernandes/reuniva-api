@@ -76,7 +76,7 @@
 ## Antes de entregar
 
 Confira os critérios de aceite e a Definition of Done da Constituição. Execute os testes
-e as verificações aplicáveis com os comandos do [guia de execução](desenvolvimento.md). Informe o que passou,
+e as verificações aplicáveis com os comandos documentados em `docs/desenvolvimento.md` no checkout da API. Informe o que passou,
 o que falhou e o que ficou sem verificação, com o motivo.
 
 - Quando um teste falhar, corrija a causa e execute novamente a suíte. Repita até que todos

@@ -1,5 +1,10 @@
 <!--
 Sync Impact Report
+Versão: 2.1.0 → 2.1.1 (PATCH, esclarecimento do escopo de governança na integração com o OMX).
+Princípios esclarecidos: AI-First Development e Constitutional Governance.
+Ratificação geral: pendente.
+
+Sync Impact Report
 Versão: 2.0.0 → 2.1.0 (MINOR, contratos de Use Cases, ports, exceções RFC 9457, datas e validação contínua de testes).
 Princípios ajustados: Clean Architecture, Clean Code, Testing Strategy, API and Contract Design e Dependency Management.
 Ratificação geral: pendente.
@@ -414,7 +419,7 @@ Agentes de inteligência artificial estão sujeitos às mesmas restrições apli
 
 #### Perguntas e decisões
 
-- Quando precisar esclarecer uma informação relevante ou obter uma decisão do responsável, o agente MUST seguir o [fluxo de esclarecimento do `$speckit-clarify`](../../.agents/skills/speckit-clarify/SKILL.md).
+- Quando precisar esclarecer uma informação relevante ou obter uma decisão do responsável, o agente MUST usar o mecanismo de esclarecimento aplicável. Na especificação da API conduzida pelo Spec Kit, siga a skill `$speckit-clarify`. Nos fluxos supervisionados do OMX, siga o protocolo nativo de esclarecimento do fluxo ativo e registre as decisões nos artefatos pertinentes. As regras abaixo detalham o esclarecimento pelo Spec Kit.
 - O agente MUST apresentar uma pergunta de cada vez, em formulário quando disponível. A pergunta MUST ser completa, compreensível por si só e acompanhada de uma frase sobre o impacto da decisão.
 - Quando houver opções, o formulário MUST oferecer de duas a cinco alternativas mutuamente exclusivas, com a recomendação em primeiro lugar e a justificativa correspondente. Quando a decisão exigir texto livre, o agente MUST pedir uma resposta curta de até cinco palavras e sugerir uma resposta quando houver base para isso.
 - Quando o formulário estiver indisponível, o agente MUST usar os rótulos e a tabela de alternativas do `$speckit-clarify` na conversa. Uma resposta explícita como “sim” ou “recomendada” aceita a recomendação apresentada.
@@ -482,7 +487,9 @@ Uma funcionalidade somente poderá ser considerada concluída quando todos os cr
 
 ### Hierarchy
 
-Esta Constituição possui precedência sobre:
+A precedência desta Constituição rege os requisitos de produto, domínio, engenharia e qualidade. Os contratos do OMX regem a seleção de modos de execução, a orquestração, o uso de ferramentas, as fronteiras de autoridade e o estado do ambiente de execução.
+
+No seu escopo, esta Constituição possui precedência sobre:
 
 1. Instruções operacionais de desenvolvimento.
 2. AGENTS.md.
@@ -521,7 +528,7 @@ O versionamento MUST seguir Semantic Versioning:
 A conformidade MUST ser revisada no planejamento técnico (XXI) e na conclusão da funcionalidade
 (Definition of Done), considerando as exceções aprovadas.
 
-**Version:** 2.1.0
+**Version:** 2.1.1
 
 **Status:** Proposed
 
@@ -531,4 +538,4 @@ A conformidade MUST ser revisada no planejamento técnico (XXI) e na conclusão 
 
 **Ratified:** TODO(RATIFICATION_DATE): registrar a data da aprovação.
 
-**Last Amended:** 2026-12-08
+**Last Amended:** 2026-12-18
