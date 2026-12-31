@@ -9,6 +9,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  QueryMethod,
   ValidationPipe,
 } from '@nestjs/common';
 import { CreateMemberDto } from '../application/dtos/create-member.dto';
@@ -34,15 +35,15 @@ export class MemberRecordController {
     private readonly searchMembers: SearchMembersUseCase,
   ) {}
 
-  @Post('search')
+  @QueryMethod('search')
   @HttpCode(HttpStatus.OK)
   @Header('Cache-Control', 'no-store')
   search(
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
     @Headers('authorization') authorization: string | undefined,
-    @Body(validateMember) { name, page }: SearchMembersDto,
+    @Body(validateMember) { name, page, pageSize }: SearchMembersDto,
   ) {
-    return this.searchMembers.execute({ organizationId, authorization, name, page });
+    return this.searchMembers.execute({ organizationId, authorization, name, page, pageSize });
   }
 
   @Post()

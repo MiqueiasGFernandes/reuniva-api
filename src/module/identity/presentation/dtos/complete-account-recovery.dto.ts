@@ -1,8 +1,9 @@
 import { IsString, Length, Matches } from 'class-validator';
+import { ACCOUNT_RECOVERY_TOKEN_PATTERN } from '../../domain/constants/account-recovery-patterns';
 
 export class CompleteAccountRecoveryDto {
   @IsString()
-  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  @Matches(ACCOUNT_RECOVERY_TOKEN_PATTERN)
   token!: string;
 
   @IsString()

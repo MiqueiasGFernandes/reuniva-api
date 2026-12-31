@@ -9,7 +9,7 @@ describe('member search', () => {
 
   function search(authorization: string, body: object, organizationId = context.churchA) {
     return fetch(`${context.url}/api/v1/organizations/${organizationId}/members/search`, {
-      method: 'POST',
+      method: 'QUERY',
       headers: { Authorization: authorization, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
@@ -42,6 +42,7 @@ describe('member search', () => {
     const before = await search(context.secretary.authorization, { name: 'ana sint' });
     expect(before.status).toBe(200);
     expect(before.headers.get('cache-control')).toBe('no-store');
+    expect(before.url).not.toContain('?');
     const result = await before.json();
     expect(result).toEqual({ items: expect.arrayContaining(expected), total: 2 });
     expect(result.items).toHaveLength(2);
@@ -68,6 +69,12 @@ describe('member search', () => {
     expect(second.items).toHaveLength(1);
     expect(first.items.map((item: { id: string }) => item.id)).not.toContain(second.items[0].id);
     expect(await query(3)).toEqual({ items: [], total: 26 });
+
+    const custom = await search(context.secretary.authorization, { name: '%', page: 2, pageSize: 15 });
+    expect(custom.status).toBe(200);
+    const customResult = await custom.json();
+    expect(customResult.total).toBe(26);
+    expect(customResult.items).toEqual([...first.items, ...second.items].slice(15));
   });
 
   it('rejects missing authorization, read-only access, other tenants and revoked maintenance', async () => {
@@ -86,10 +93,20 @@ describe('member search', () => {
       [{ name: ' ' }, 'name'],
       [{ name: ['Pessoa Sintética'] }, 'name'],
       [{ name: 'Pessoa Sintética', page: 0 }, 'page'],
+      [{ name: 'Pessoa Sintética', page: 10_001 }, 'page'],
+      [{ name: 'Pessoa Sintética', page: null }, 'page'],
+      [{ name: 'Pessoa Sintética', pageSize: 0 }, 'pageSize'],
+      [{ name: 'Pessoa Sintética', pageSize: 101 }, 'pageSize'],
+      [{ name: 'Pessoa Sintética', pageSize: null }, 'pageSize'],
+      [{ name: 'Pessoa Sintética', pageSize: 1.5 }, 'pageSize'],
     ] as const) {
       const response = await search(context.secretary.authorization, body);
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({ fields: [field] });
+      expect(await response.json()).toMatchObject({
+        code: 'VALIDATION_ERROR',
+        fields: [field],
+        instance: `/api/v1/organizations/${context.churchA}/members/search`,
+      });
     }
   });
 });

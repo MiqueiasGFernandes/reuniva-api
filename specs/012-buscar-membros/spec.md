@@ -38,6 +38,7 @@ A secretaria busca pelo nome antes de abrir ou alterar uma ficha.
 - **FR-002 (aceite 1)** — Exibir nome, e-mail e telefone, com a referência necessária para selecionar a ficha, somente à secretaria com permissão de manutenção vigente na igreja.
 - **FR-003 (aceite 2)** — Calcular resultados, contagens e estado vazio no escopo da igreja solicitada.
 - **FR-004 (aceite 3)** — Permitir a busca e a seleção por toque e teclado no celular e no computador, com foco identificável nos controles.
+- **FR-005** — Permitir escolher de 1 a 100 fichas por página, com 25 por padrão. Aceitar páginas de 1 a 10.000. Informar o campo a corrigir quando o valor for inválido e preservar o total quando a página válida já não contiver resultados.
 
 ### Entidades
 

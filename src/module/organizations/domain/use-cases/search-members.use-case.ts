@@ -5,6 +5,7 @@ export interface SearchMembersCommand {
   authorization?: string;
   name: string;
   page?: number;
+  pageSize?: number;
 }
 
 export interface ISearchMembersUseCase {
