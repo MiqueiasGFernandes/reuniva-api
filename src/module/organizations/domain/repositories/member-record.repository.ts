@@ -20,7 +20,18 @@ export interface MemberSearchResult {
   total: number;
 }
 
+export type MemberRecordCorrection = Partial<Pick<MemberSearchItem, 'name' | 'email' | 'phone'>>;
+
+export interface CorrectMemberRecord {
+  organizationId: string;
+  memberId: string;
+  changes: MemberRecordCorrection;
+  actorAccountId: string;
+  occurredAt: number;
+}
+
 export interface IMemberRecordRepository {
+  correct(transaction: RegistrationTransaction, record: CorrectMemberRecord): Promise<boolean>;
   findById(transaction: RegistrationTransaction, organizationId: string, memberId: string): Promise<MemberSearchItem | null>;
   search(
     transaction: RegistrationTransaction,
