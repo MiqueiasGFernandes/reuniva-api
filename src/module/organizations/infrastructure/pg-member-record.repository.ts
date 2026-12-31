@@ -1,10 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import type { IMemberRecordRepository, MemberSearchResult, NewMemberRecord } from '../domain/repositories/member-record.repository';
+import type { IMemberRecordRepository, MemberSearchItem, MemberSearchResult, NewMemberRecord } from '../domain/repositories/member-record.repository';
 import type { RegistrationTransaction } from '../domain/repositories/registration-transaction';
 import { PgTransaction } from './pg-transaction';
 
 @Injectable()
 export class PgMemberRecordRepository implements IMemberRecordRepository {
+  async findById(transaction: RegistrationTransaction, organizationId: string, memberId: string): Promise<MemberSearchItem | null> {
+    const result = await PgTransaction.clientFor(transaction).query<MemberSearchItem>(
+      'SELECT id, name, email, phone FROM member_records WHERE organization_id = $1 AND id = $2',
+      [organizationId, memberId],
+    );
+    return result.rows[0] ?? null;
+  }
+
   async search(
     transaction: RegistrationTransaction,
     organizationId: string,

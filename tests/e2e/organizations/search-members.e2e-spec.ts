@@ -36,6 +36,31 @@ describe('member search', () => {
     )).rows;
   }
 
+  it('opens the selected homonym and conceals records outside the church', async () => {
+    await maintenance('PUT');
+    const [, selected] = await addMembers(context.churchA, name, 2);
+    const [foreign] = await addMembers(context.churchB, name, 1);
+    const { randomUUID } = await import('node:crypto');
+    const open = (id: string, authorization = context.secretary.authorization) =>
+      fetch(`${context.url}/api/v1/organizations/${context.churchA}/members/${id}`, { headers: { Authorization: authorization } });
+
+    const result = await search(context.secretary.authorization, { name });
+    const { items } = await result.json();
+    const response = await open(items.find((item: { id: string }) => item.id === selected.id).id);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toEqual(selected);
+    expect((await open(selected.id, '')).status).toBe(401);
+    expect((await open(selected.id, context.reader.authorization)).status).toBe(404);
+    for (const id of [foreign.id, randomUUID()]) {
+      const unavailable = await open(id);
+      expect(unavailable.status).toBe(404);
+      const { instance, ...problem } = await unavailable.json();
+      expect(instance).toBe(`/api/v1/organizations/${context.churchA}/members/${id}`);
+      expect(problem).toEqual({ type: 'about:blank', title: 'Not Found', detail: 'Resource not found.', status: 404 });
+    }
+  });
+
   it('returns distinct homonyms and only permitted fields, with tenant-scoped counts', async () => {
     await maintenance('PUT');
     const expected = await addMembers(context.churchA, name, 2);
