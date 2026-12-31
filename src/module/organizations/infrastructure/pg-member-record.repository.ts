@@ -11,19 +11,21 @@ export class PgMemberRecordRepository implements IMemberRecordRepository {
     memberId: string,
     actorAccountId: string,
     occurredAt: number,
-  ): Promise<boolean> {
-    const result = await PgTransaction.clientFor(transaction).query<{ found: boolean }>(
+  ): Promise<{ found: boolean; inserted: boolean }> {
+    const result = await PgTransaction.clientFor(transaction).query<{ found: boolean; inserted: boolean }>(
       `WITH member AS (
          SELECT organization_id, id FROM member_records WHERE organization_id = $1 AND id = $2
        ), entry AS (
          INSERT INTO roster_entries (organization_id, member_id, entered_by_account_id, entered_at)
          SELECT organization_id, id, $3, $4 FROM member
          ON CONFLICT (organization_id, member_id) WHERE exited_at IS NULL DO NOTHING
+         RETURNING id
        )
-       SELECT EXISTS (SELECT 1 FROM member) AS found`,
+       SELECT EXISTS (SELECT 1 FROM member) AS found,
+              EXISTS (SELECT 1 FROM entry) AS inserted`,
       [organizationId, memberId, actorAccountId, new Date(occurredAt)],
     );
-    return result.rows[0].found;
+    return result.rows[0];
   }
 
   async findById(transaction: RegistrationTransaction, organizationId: string, memberId: string): Promise<MemberSearchItem | null> {
