@@ -31,6 +31,13 @@ export interface CorrectMemberRecord {
 }
 
 export interface IMemberRecordRepository {
+  registerRosterEntry(
+    transaction: RegistrationTransaction,
+    organizationId: string,
+    memberId: string,
+    actorAccountId: string,
+    occurredAt: number,
+  ): Promise<{ found: boolean; inserted: boolean }>;
   correct(transaction: RegistrationTransaction, record: CorrectMemberRecord): Promise<boolean>;
   findById(transaction: RegistrationTransaction, organizationId: string, memberId: string): Promise<MemberSearchItem | null>;
   search(

@@ -101,6 +101,38 @@ describe('member search', () => {
     }]);
   });
 
+  it('admits only the selected member and records the entry once', async () => {
+    await maintenance('PUT');
+    const [, selected] = await addMembers(context.churchA, name, 2);
+    const [foreign] = await addMembers(context.churchB, name, 1);
+    const { secretary, reader, churchA, pool, url } = context;
+    const admit = (id: string, authorization = secretary.authorization) =>
+      fetch(`${url}/api/v1/organizations/${churchA}/members/${id}/roster-entry`, {
+        method: 'PUT', headers: { Authorization: authorization },
+      });
+    const activeRoster = () => pool.query(
+      `SELECT member.id, member.name, entry.entered_by_account_id, entry.entered_at
+       FROM roster_entries AS entry
+       JOIN member_records AS member ON (member.organization_id, member.id) = (entry.organization_id, entry.member_id)
+       WHERE entry.organization_id = $1 AND entry.exited_at IS NULL`, [churchA],
+    );
+
+    const accounts = (await pool.query('SELECT count(*) FROM identity_accounts')).rows;
+    expect((await activeRoster()).rowCount).toBe(0);
+    expect((await admit(selected.id, '')).status).toBe(401);
+    expect((await admit(selected.id, reader.authorization)).status).toBe(404);
+    expect((await admit(foreign.id)).status).toBe(404);
+    const responses = await Promise.all([admit(selected.id), admit(selected.id)]);
+    expect(responses.map(response => response.status)).toEqual([204, 204]);
+    expect((await activeRoster()).rows).toEqual([{
+      id: selected.id,
+      name,
+      entered_by_account_id: secretary.accountId,
+      entered_at: expect.any(Date),
+    }]);
+    expect((await pool.query('SELECT count(*) FROM identity_accounts')).rows).toEqual(accounts);
+  });
+
   it('returns distinct homonyms and only permitted fields, with tenant-scoped counts', async () => {
     await maintenance('PUT');
     const expected = await addMembers(context.churchA, name, 2);
