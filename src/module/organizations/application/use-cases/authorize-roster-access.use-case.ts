@@ -21,7 +21,7 @@ export class AuthorizeRosterAccessUseCase implements IAuthorizeRosterAccessUseCa
 
   async execute<T>(
     command: { organizationId: string; authorization?: string; operation: RosterOperation },
-    work: (transaction: RegistrationTransaction) => Promise<T>,
+    work: (transaction: RegistrationTransaction, accountId: string) => Promise<T>,
   ): Promise<T> {
     const accountId = await this.identity.authenticate(command.authorization);
     if (!accountId) throw new RosterAccessError('unauthorized');
@@ -33,7 +33,7 @@ export class AuthorizeRosterAccessUseCase implements IAuthorizeRosterAccessUseCa
       const capabilities = await this.access.findCapabilities(transaction, membership.id);
       const permission = new RosterAccessEntity(capabilities);
       if (!permission.allows(command.operation)) throw new RosterAccessError('notFound');
-      return work(transaction);
+      return work(transaction, accountId);
     });
     this.logger.verbose({ context: AuthorizeRosterAccessUseCase.name, event: 'roster_operation_authorized', message: 'Operação protegida do rol autorizada e concluída.' });
     return result;
