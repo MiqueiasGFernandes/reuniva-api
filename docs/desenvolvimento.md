@@ -29,7 +29,7 @@ para os requisitos de cada suíte; a porta publicada é atribuída pelo Docker.
 
 ## Fluxo de feature e merge em `main`
 
-Cada Issue tem uma spec e uma branch próprias: `feature/<numero>-<slug>`, criada de `main`, e um pull request correspondente para `main`. Não agrupe Issues independentes na mesma branch/spec. Para Issues dependentes, implemente primeiro os pré-requisitos e mantenha uma spec e branch por Issue. Escritas diretas em `main` são bloqueadas. A cada `push` para `feature/**`, o GitHub executa `merge-gate`, que valida o prefixo e passa por `npm run build` e `npm test` com PostgreSQL descartável. O merge só é liberado com esse check verde na ponta atualizada em relação a `main`; o merge revisado em `main` dispara o deploy de produção no Render com Auto-Deploy em `On Commit`. O agente acompanha o SHA no Render e usa o deploy manual somente quando o automático não iniciar, conforme a skill da entrega.
+Cada Issue tem uma spec e uma branch próprias: `feature/<numero>-<slug>`, criada de `main`, e um pull request correspondente para `main`. Não agrupe Issues independentes na mesma branch/spec. Para Issues dependentes, implemente primeiro os pré-requisitos e mantenha uma spec e branch por Issue. Escritas diretas em `main` são bloqueadas. A cada `push` para `feature/**`, o GitHub executa `merge-gate`, que valida o prefixo e passa por `npm run build` e `npm test` com PostgreSQL descartável. O merge só é liberado com esse check verde na ponta atualizada em relação a `main`; o merge revisado em `main` inicia as migrations de produção. Com Auto-Deploy em `After CI Checks Pass`, o Render aguarda o workflow antes de publicar. O agente acompanha o SHA no Render e usa o deploy manual somente quando o automático não iniciar, conforme a skill da entrega.
 
 Continue cada Issue na worktree já vinculada à sua branch. Não crie outra worktree para a mesma Issue, a menos que haja uma necessidade técnica ou pedido explícito do responsável.
 
@@ -60,3 +60,20 @@ tasklists/sub-issues, use-os como controle; `tasks.md` é o detalhamento técnic
 subordinado e deve apontar para a Issue, nunca competir com ela.
 
 Para executar uma Issue do backlog até o deploy, use a [skill feature-harness](../.agents/skills/feature-harness/SKILL.md).
+
+## Migrations SQL no Neon de produção
+
+O workflow `merge-gate.yml` roda `database/migrate.py` no push para `main`.
+Configure o secret `NEON_PRODUCTION_DATABASE_URL` com a conexão direta ao banco
+`reuniva`. No Render, configure `Auto-Deploy → After CI Checks Pass` para que
+a publicação espere o término das migrations.
+
+O script serializa as execuções com um lock do PostgreSQL, mantém nomes e
+checksums na tabela `public.reuniva_schema_migrations` e aplica os arquivos
+pendentes em uma transação. Os arquivos devem começar com `BEGIN;` e terminar
+com `COMMIT;`. Cada migration aplicada deve permanecer no repositório com o
+conteúdo original.
+
+Em um banco que já recebeu migrations manualmente, registre os arquivos já
+aplicados no histórico com os checksums da revisão correspondente antes da
+primeira execução automatizada.
