@@ -100,6 +100,7 @@ describe('account recovery completion', () => {
   });
 
   it('validates completion shape before applying the 30 per-minute limit', async () => {
+    // Waiting for the next database minute can take up to ten seconds.
     for (;;) {
       const { rows: [{ second }] } = await context.pool.query<{ second: number }>(
         'SELECT floor(extract(epoch FROM clock_timestamp()))::integer % 60 AS second',
@@ -122,5 +123,5 @@ describe('account recovery completion', () => {
     );
     expect((await post('recovery-requests/complete', { token: 'A'.repeat(43), newPassword })).status).toBe(400);
     expect((await post('recovery-requests/complete', { token: 'A'.repeat(43), newPassword })).status).toBe(429);
-  });
+  }, 30_000);
 });
