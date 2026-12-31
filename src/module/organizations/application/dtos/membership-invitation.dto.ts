@@ -1,4 +1,5 @@
 import { ArrayNotEmpty, ArrayUnique, IsArray, IsEmail, IsEnum, IsString, Matches } from 'class-validator';
+import { MEMBERSHIP_INVITATION_TOKEN_PATTERN } from '../../domain/constants/membership-invitation-patterns';
 import { RosterCapability } from '../../domain/use-cases/roster-access.commands';
 
 export class IssueMembershipInvitationDto {
@@ -14,6 +15,6 @@ export class IssueMembershipInvitationDto {
 
 export class MembershipInvitationTokenDto {
   @IsString()
-  @Matches(/^[A-Za-z0-9_-]{43}$/)
+  @Matches(MEMBERSHIP_INVITATION_TOKEN_PATTERN)
   token!: string;
 }

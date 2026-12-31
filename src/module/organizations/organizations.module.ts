@@ -33,6 +33,7 @@ import { ROSTER_ACCESS } from './application/ports/roster-access.port';
 import { PgRosterAccessRepository } from './infrastructure/pg-roster-access.repository';
 import { RosterAccessController } from './presentation/roster-access.controller';
 import { MemberRecordController } from './presentation/member-record.controller';
+import { SearchMembersUseCase } from './application/use-cases/search-members.use-case';
 import { CreateMemberUseCase } from './application/use-cases/create-member.use-case';
 import { MEMBER_RECORD_REPOSITORY } from './domain/repositories/member-record.repository';
 import { PgMemberRecordRepository } from './infrastructure/pg-member-record.repository';
@@ -92,6 +93,7 @@ import { OrganizationRegistrationController } from './presentation/organization-
   controllers: [OrganizationMembershipController, MembershipInvitationController, FirstAdministratorAuditController, RosterAccessController, MemberRecordController, OrganizationRegistrationController, IdentitySessionController, AccountInvitationsController, AccountRecoveryController],
   providers: [
     CreateMemberUseCase,
+    SearchMembersUseCase,
     { provide: MEMBER_RECORD_REPOSITORY, useClass: PgMemberRecordRepository },
     RevokeOrganizationMembershipUseCase,
     ManageMembershipInvitationsUseCase,

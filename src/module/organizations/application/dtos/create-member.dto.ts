@@ -1,18 +1,16 @@
 import { Transform, type TransformFnParams } from 'class-transformer';
 import { IsEmail, IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
+import { MEMBER_NAME_PATTERN, MEMBER_PHONE_PATTERN } from '../../domain/constants/member-record-patterns';
 
 function trimText({ value }: TransformFnParams): unknown {
   return typeof value === 'string' ? value.trim() : value;
 }
 
-// Accept formatted numbers without selecting a country or rewriting the number.
-const phoneFormat = /^\+?(?=(?:[^0-9]*[0-9]){7,15}[^0-9]*$)(?:[0-9 ()-]|\.)+$/u;
-
 export class CreateMemberDto {
   @Transform(trimText)
   @IsString()
   @IsNotEmpty()
-  @Matches(/^[^\x00]+$/u)
+  @Matches(MEMBER_NAME_PATTERN)
   @MaxLength(200)
   name!: string;
 
@@ -23,7 +21,7 @@ export class CreateMemberDto {
 
   @Transform(trimText)
   @IsString()
-  @Matches(phoneFormat)
+  @Matches(MEMBER_PHONE_PATTERN)
   @MaxLength(40)
   phone!: string;
 }
