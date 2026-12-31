@@ -133,6 +133,44 @@ describe('member search', () => {
     expect((await pool.query('SELECT count(*) FROM identity_accounts')).rows).toEqual(accounts);
   });
 
+  it('closes only the selected membership and preserves exit audit on retry', async () => {
+    await maintenance('PUT');
+    const { secretary, reader, churchA, churchB, pool, url } = context;
+    const [selected, homonym] = await addMembers(churchA, name, 2);
+    const [foreign] = await addMembers(churchB, name, 1);
+    const move = (method: string, id: string, authorization = secretary.authorization) =>
+      fetch(`${url}/api/v1/organizations/${churchA}/members/${id}/roster-entry`, {
+        method, headers: { Authorization: authorization },
+      });
+    for (const member of [selected, homonym]) {
+      expect((await move('PUT', member.id)).status).toBe(204);
+    }
+    const active = async () => (await pool.query(
+      'SELECT member_id FROM roster_entries WHERE organization_id = $1 AND exited_at IS NULL', [churchA],
+    )).rows;
+    const history = async () => (await pool.query(
+      'SELECT entered_at, exited_at, exited_by_account_id FROM roster_entries WHERE member_id = $1', [selected.id],
+    )).rows;
+    expect(await active()).toHaveLength(2);
+    expect((await move('DELETE', selected.id, '')).status).toBe(401);
+    expect((await move('DELETE', selected.id, reader.authorization)).status).toBe(404);
+    expect((await move('DELETE', foreign.id)).status).toBe(404);
+    expect(await active()).toHaveLength(2);
+    expect((await move('DELETE', selected.id)).status).toBe(204);
+    expect(await active()).toEqual([{ member_id: homonym.id }]);
+    const exit = await history();
+    expect(exit).toEqual([{
+      entered_at: expect.any(Date),
+      exited_at: expect.any(Date),
+      exited_by_account_id: secretary.accountId,
+    }]);
+    expect((await move('DELETE', selected.id)).status).toBe(204);
+    expect(await history()).toEqual(exit);
+    expect((await move('PUT', selected.id)).status).toBe(204);
+    expect(await active()).toHaveLength(2);
+    expect(await history()).toEqual(expect.arrayContaining(exit));
+  });
+
   it('returns distinct homonyms and only permitted fields, with tenant-scoped counts', async () => {
     await maintenance('PUT');
     const expected = await addMembers(context.churchA, name, 2);

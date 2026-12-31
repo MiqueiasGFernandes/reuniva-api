@@ -13,6 +13,7 @@ import {
   Patch,
   Post,
   Put,
+  Delete,
   QueryMethod,
   ValidationPipe,
 } from '@nestjs/common';
@@ -21,6 +22,7 @@ import { CreateMemberDto } from '../application/dtos/create-member.dto';
 import { SearchMembersDto } from '../application/dtos/search-members.dto';
 import { SearchMembersUseCase } from '../application/use-cases/search-members.use-case';
 import { RegisterRosterEntryUseCase } from '../application/use-cases/register-roster-entry.use-case';
+import { RegisterRosterExitUseCase } from '../application/use-cases/register-roster-exit.use-case';
 import { CreateMemberUseCase } from '../application/use-cases/create-member.use-case';
 
 const memberValidationOptions = {
@@ -45,6 +47,7 @@ const validateCorrection = new ValidationPipe({
 export class MemberRecordController {
   constructor(
     private readonly registerRosterEntry: RegisterRosterEntryUseCase,
+    private readonly registerRosterExit: RegisterRosterExitUseCase,
     private readonly correctMember: CorrectMemberRecordUseCase,
     private readonly createMember: CreateMemberUseCase,
     private readonly getMemberRecord: GetMemberRecordUseCase,
@@ -59,6 +62,16 @@ export class MemberRecordController {
     @Headers('authorization') authorization: string | undefined,
   ) {
     return this.registerRosterEntry.execute({ organizationId, memberId, authorization });
+  }
+
+  @Delete(':memberId/roster-entry')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  registerExit(
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('memberId', new ParseUUIDPipe()) memberId: string,
+    @Headers('authorization') authorization: string | undefined,
+  ) {
+    return this.registerRosterExit.execute({ organizationId, memberId, authorization });
   }
 
   @Get(':memberId')
