@@ -1,3 +1,4 @@
+import { GetMemberRecordUseCase } from './application/use-cases/get-member-record.use-case';
 import { ACCOUNT_INVITATIONS } from '../identity/application/ports/account-invitation.repository';
 import { EMAIL_GATEWAY } from '../identity/application/ports/email-gateway.port';
 import { IssueAccountInvitationUseCase } from '../identity/application/use-cases/issue-account-invitation.use-case';
@@ -94,6 +95,7 @@ import { OrganizationRegistrationController } from './presentation/organization-
   providers: [
     CreateMemberUseCase,
     SearchMembersUseCase,
+    GetMemberRecordUseCase,
     { provide: MEMBER_RECORD_REPOSITORY, useClass: PgMemberRecordRepository },
     RevokeOrganizationMembershipUseCase,
     ManageMembershipInvitationsUseCase,

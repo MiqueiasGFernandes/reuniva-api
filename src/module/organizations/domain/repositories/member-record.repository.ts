@@ -21,6 +21,7 @@ export interface MemberSearchResult {
 }
 
 export interface IMemberRecordRepository {
+  findById(transaction: RegistrationTransaction, organizationId: string, memberId: string): Promise<MemberSearchItem | null>;
   search(
     transaction: RegistrationTransaction,
     organizationId: string,

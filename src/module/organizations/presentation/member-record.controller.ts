@@ -1,6 +1,8 @@
+import { GetMemberRecordUseCase } from '../application/use-cases/get-member-record.use-case';
 import {
   Body,
   Controller,
+  Get,
   Header,
   Headers,
   HttpCode,
@@ -32,8 +34,19 @@ const validateMember = new ValidationPipe({
 export class MemberRecordController {
   constructor(
     private readonly createMember: CreateMemberUseCase,
+    private readonly getMemberRecord: GetMemberRecordUseCase,
     private readonly searchMembers: SearchMembersUseCase,
   ) {}
+
+  @Get(':memberId')
+  @Header('Cache-Control', 'no-store')
+  get(
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('memberId', new ParseUUIDPipe()) memberId: string,
+    @Headers('authorization') authorization: string | undefined,
+  ) {
+    return this.getMemberRecord.execute({ organizationId, memberId, authorization });
+  }
 
   @QueryMethod('search')
   @HttpCode(HttpStatus.OK)
