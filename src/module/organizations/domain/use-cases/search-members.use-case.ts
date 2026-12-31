@@ -1,0 +1,12 @@
+import type { MemberSearchResult } from '../repositories/member-record.repository';
+
+export interface SearchMembersCommand {
+  organizationId: string;
+  authorization?: string;
+  name: string;
+  page?: number;
+}
+
+export interface ISearchMembersUseCase {
+  execute(command: SearchMembersCommand): Promise<MemberSearchResult>;
+}
