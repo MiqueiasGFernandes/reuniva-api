@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { IMemberRecordRepository, MemberSearchItem, MemberSearchResult, NewMemberRecord } from '../domain/repositories/member-record.repository';
+import type { CorrectMemberRecord, IMemberRecordRepository, MemberSearchItem, MemberSearchResult, NewMemberRecord } from '../domain/repositories/member-record.repository';
 import type { RegistrationTransaction } from '../domain/repositories/registration-transaction';
 import { PgTransaction } from './pg-transaction';
 
@@ -35,6 +35,36 @@ export class PgMemberRecordRepository implements IMemberRecordRepository {
     );
     const { items, total } = result.rows[0];
     return { items, total: Number(total) };
+  }
+
+  async correct(
+    transaction: RegistrationTransaction,
+    { organizationId, memberId, changes, actorAccountId, occurredAt }: CorrectMemberRecord,
+  ): Promise<boolean> {
+    const result = await PgTransaction.clientFor(transaction).query<{ found: boolean }>(
+      `WITH target AS (
+         SELECT organization_id, id, name, email, phone
+         FROM member_records
+         WHERE organization_id = $1 AND id = $2
+         FOR UPDATE
+       ), corrected AS (
+         UPDATE member_records AS member
+         SET name = COALESCE($3, target.name),
+             email = COALESCE($4, target.email),
+             phone = COALESCE($5, target.phone)
+         FROM target
+         WHERE member.organization_id = target.organization_id AND member.id = target.id
+           AND (target.name, target.email, target.phone) IS DISTINCT FROM
+               (COALESCE($3, target.name), COALESCE($4, target.email), COALESCE($5, target.phone))
+         RETURNING member.organization_id, member.id
+       ), audited AS (
+         INSERT INTO member_correction_audit (organization_id, member_id, actor_account_id, occurred_at)
+         SELECT organization_id, id, $6, $7 FROM corrected
+       )
+       SELECT EXISTS (SELECT 1 FROM target) AS found`,
+      [organizationId, memberId, changes.name, changes.email, changes.phone, actorAccountId, new Date(occurredAt)],
+    );
+    return result.rows[0].found;
   }
 
   async create(transaction: RegistrationTransaction, record: NewMemberRecord): Promise<void> {

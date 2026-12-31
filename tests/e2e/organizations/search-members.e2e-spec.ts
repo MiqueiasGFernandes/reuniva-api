@@ -61,6 +61,46 @@ describe('member search', () => {
     }
   });
 
+  it('corrects only the selected homonym, preserves stored data on invalid input and audits the responsible account', async () => {
+    await maintenance('PUT');
+    const [first, selected] = await addMembers(context.churchA, name, 2);
+    const [foreign] = await addMembers(context.churchB, name, 1);
+    const { secretary, reader, churchA, pool, url } = context;
+    const endpoint = (id: string) => `${url}/api/v1/organizations/${churchA}/members/${id}`;
+    const patch = (id: string, body: object, authorization = secretary.authorization) =>
+      fetch(endpoint(id), {
+        method: 'PATCH',
+        headers: { Authorization: authorization, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const read = async (id: string) =>
+      (await fetch(endpoint(id), { headers: { Authorization: secretary.authorization } })).json();
+
+    const email = 'corrected@example.test';
+    const invalid = await patch(selected.id, { email, phone: null });
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toMatchObject({ fields: ['phone'] });
+    expect((await patch(selected.id, {})).status).toBe(400);
+    expect(await read(selected.id)).toEqual(selected);
+    expect((await patch(selected.id, { email }, reader.authorization)).status).toBe(404);
+    expect((await patch(foreign.id, { email })).status).toBe(404);
+
+    expect((await patch(selected.id, { email })).status).toBe(204);
+    expect((await patch(selected.id, { email })).status).toBe(204);
+    expect(await read(first.id)).toEqual(first);
+    expect(await read(selected.id)).toEqual({ ...selected, email });
+    expect((await pool.query('SELECT email FROM member_records WHERE id = $1', [foreign.id])).rows)
+      .toEqual([{ email: foreign.email }]);
+    expect((await pool.query('SELECT * FROM member_correction_audit')).rows).toEqual([{
+      id: expect.any(String),
+      organization_id: churchA,
+      member_id: selected.id,
+      actor_account_id: secretary.accountId,
+      action: 'correct',
+      occurred_at: expect.any(Date),
+    }]);
+  });
+
   it('returns distinct homonyms and only permitted fields, with tenant-scoped counts', async () => {
     await maintenance('PUT');
     const expected = await addMembers(context.churchA, name, 2);
