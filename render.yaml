@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: reuniva-web-api
+    runtime: docker
+    region: virginia
+    plan: free
+    branch: main
+    autoDeployTrigger: commit
+    healthCheckPath: /health
+    envVars:
+      # Credencial do Neon gerenciada diretamente no Render.
+      - key: DATABASE_URL
+        sync: false
