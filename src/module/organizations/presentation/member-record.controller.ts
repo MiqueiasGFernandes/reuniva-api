@@ -12,6 +12,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   QueryMethod,
   ValidationPipe,
 } from '@nestjs/common';
@@ -19,6 +20,7 @@ import { CorrectMemberRecordUseCase } from '../application/use-cases/correct-mem
 import { CreateMemberDto } from '../application/dtos/create-member.dto';
 import { SearchMembersDto } from '../application/dtos/search-members.dto';
 import { SearchMembersUseCase } from '../application/use-cases/search-members.use-case';
+import { RegisterRosterEntryUseCase } from '../application/use-cases/register-roster-entry.use-case';
 import { CreateMemberUseCase } from '../application/use-cases/create-member.use-case';
 
 const memberValidationOptions = {
@@ -42,11 +44,22 @@ const validateCorrection = new ValidationPipe({
 @Controller('organizations/:organizationId/members')
 export class MemberRecordController {
   constructor(
+    private readonly registerRosterEntry: RegisterRosterEntryUseCase,
     private readonly correctMember: CorrectMemberRecordUseCase,
     private readonly createMember: CreateMemberUseCase,
     private readonly getMemberRecord: GetMemberRecordUseCase,
     private readonly searchMembers: SearchMembersUseCase,
   ) {}
+
+  @Put(':memberId/roster-entry')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  registerEntry(
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Param('memberId', new ParseUUIDPipe()) memberId: string,
+    @Headers('authorization') authorization: string | undefined,
+  ) {
+    return this.registerRosterEntry.execute({ organizationId, memberId, authorization });
+  }
 
   @Get(':memberId')
   @Header('Cache-Control', 'no-store')
