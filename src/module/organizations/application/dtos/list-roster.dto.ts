@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsInt, Max, Min, ValidateIf } from 'class-validator';
+import { IsIn, IsInt, Max, Min, ValidateIf } from 'class-validator';
 import {
   MAX_MEMBER_SEARCH_PAGE,
   MAX_MEMBER_SEARCH_PAGE_SIZE,
@@ -7,18 +7,30 @@ import {
   MIN_MEMBER_SEARCH_PAGE_SIZE,
 } from '../../domain/constants/member-search-pagination';
 
+import { ROSTER_ORDERS, type RosterOrder } from '../../domain/repositories/member-record.repository';
+
+const UNSIGNED_INTEGER_PATTERN = /^\d+$/;
+
+function parseIntegerQuery({ value }: { value: unknown }): unknown {
+  return typeof value === 'string' && UNSIGNED_INTEGER_PATTERN.test(value) ? Number(value) : value;
+}
+
 export class ListRosterDto {
-  @Transform(({ value }) => typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value)
-  @ValidateIf(({ page }) => page !== undefined)
+  @Transform(parseIntegerQuery)
+  @ValidateIf((_, value) => value != null)
   @IsInt()
   @Min(MIN_MEMBER_SEARCH_PAGE)
   @Max(MAX_MEMBER_SEARCH_PAGE)
   page?: number;
 
-  @Transform(({ value }) => typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value)
-  @ValidateIf(({ pageSize }) => pageSize !== undefined)
+  @Transform(parseIntegerQuery)
+  @ValidateIf((_, value) => value != null)
   @IsInt()
   @Min(MIN_MEMBER_SEARCH_PAGE_SIZE)
   @Max(MAX_MEMBER_SEARCH_PAGE_SIZE)
   pageSize?: number;
+
+  @ValidateIf((_, value) => value != null)
+  @IsIn(ROSTER_ORDERS)
+  order?: RosterOrder;
 }

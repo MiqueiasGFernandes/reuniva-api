@@ -27,10 +27,11 @@ export class ListRosterUseCase implements IListRosterUseCase {
     authorization,
     page = MIN_MEMBER_SEARCH_PAGE,
     pageSize = DEFAULT_MEMBER_SEARCH_PAGE_SIZE,
+    order = 'asc',
   }: ListRosterCommand): Promise<RosterListResult> {
     return this.authorize.execute(
       { organizationId, authorization, operation: RosterOperation.Read },
-      transaction => this.members.listRoster(transaction, organizationId, pageSize, (page - MIN_MEMBER_SEARCH_PAGE) * pageSize),
+      transaction => this.members.listRoster(transaction, organizationId, pageSize, (page - MIN_MEMBER_SEARCH_PAGE) * pageSize, order),
     );
   }
 }

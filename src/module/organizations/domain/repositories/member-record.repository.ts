@@ -30,13 +30,21 @@ export interface CorrectMemberRecord {
   occurredAt: number;
 }
 
+export const ROSTER_ORDERS = ['asc', 'desc'] as const;
+export type RosterOrder = typeof ROSTER_ORDERS[number];
+
+export interface RosterListItem {
+  name: string;
+  email: string;
+}
+
 export interface RosterListResult {
-  items: Pick<MemberSearchItem, 'name' | 'email'>[];
+  items: RosterListItem[];
   total: number;
 }
 
 export interface IMemberRecordRepository {
-  listRoster(transaction: RegistrationTransaction, organizationId: string, limit: number, offset: number): Promise<RosterListResult>;
+  listRoster(transaction: RegistrationTransaction, organizationId: string, limit: number, offset: number, order: RosterOrder): Promise<RosterListResult>;
   registerRosterEntry(
     transaction: RegistrationTransaction,
     organizationId: string,

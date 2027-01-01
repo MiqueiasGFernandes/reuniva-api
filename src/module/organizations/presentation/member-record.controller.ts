@@ -78,14 +78,14 @@ export class MemberRecordController {
     return this.registerRosterExit.execute({ organizationId, memberId, authorization });
   }
 
-  @Get('roster')
+  @Get()
   @Header('Cache-Control', 'no-store')
   list(
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
     @Headers('authorization') authorization: string | undefined,
-    @Query(validateMember) { page, pageSize }: ListRosterDto,
+    @Query(validateMember) { page, pageSize, order }: ListRosterDto,
   ) {
-    return this.listRoster.execute({ organizationId, authorization, page, pageSize });
+    return this.listRoster.execute({ organizationId, authorization, page, pageSize, order });
   }
 
   @Get(':memberId')

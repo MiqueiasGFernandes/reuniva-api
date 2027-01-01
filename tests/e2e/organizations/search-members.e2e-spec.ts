@@ -185,7 +185,7 @@ describe('member search', () => {
         method, headers: { Authorization: authorization },
       });
     const list = (authorization: string, query = '', church = churchA) =>
-      fetch(`${url}/api/v1/organizations/${church}/members/roster${query}`, {
+      fetch(`${url}/api/v1/organizations/${church}/members${query}`, {
         headers: { Authorization: authorization },
       });
 
@@ -198,6 +198,9 @@ describe('member search', () => {
     expect(second.headers.get('cache-control')).toBe('no-store');
     expect(await second.json()).toEqual({ items: [{ name: bia.name, email: bia.email }], total: 2 });
     expect(await (await list(reader.authorization, '?page=3&pageSize=1')).json()).toEqual({ items: [], total: 2 });
+    expect(await (await list(reader.authorization, '?pageSize=1&order=desc')).json())
+      .toEqual({ items: [{ name: bia.name, email: bia.email }], total: 2 });
+    expect((await list(reader.authorization, '?order=invalid')).status).toBe(400);
     expect((await list(reader.authorization, '?pageSize=101')).status).toBe(400);
     expect((await list(reader.authorization, '?page=1&page=2')).status).toBe(400);
     expect((await list(reader.authorization, '', churchB)).status).toBe(404);
