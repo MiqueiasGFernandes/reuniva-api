@@ -61,7 +61,7 @@ export class ManageMembershipInvitationsUseCase implements IManageMembershipInvi
     const token = this.tokens.generate();
     const createdAt = await this.clock.now();
     const expiresAt = createdAt + invitationLifetimeMs;
-    const invitationLink = new URL('/api/v1/membership-invitations/accept', baseUrl);
+    const invitationLink = new URL('/api/v1/membership-invitations/acceptances', baseUrl);
     invitationLink.hash = token;
     const message = {
       to: email,

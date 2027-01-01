@@ -46,7 +46,7 @@ describe('account recovery completion', () => {
     const { accessToken } = await oldSession.json() as { accessToken: string };
     const token = await requestToken(account.email);
 
-    expect((await post('recovery-requests/complete', { token, newPassword })).status).toBe(204);
+    expect((await post('recovery-requests/completions', { token, newPassword })).status).toBe(204);
     const session = await context.pool.query<{ revoked_at: Date | null }>(
       'SELECT revoked_at FROM identity_sessions WHERE token_hash = $1',
       [createHash('sha256').update(accessToken).digest()],
@@ -54,7 +54,7 @@ describe('account recovery completion', () => {
     expect(session.rows[0].revoked_at).not.toBeNull();
     expect((await post('sessions', { email: account.email, password: account.password })).status).toBe(401);
     expect((await post('sessions', { email: account.email, password: newPassword })).status).toBe(200);
-    expect((await post('recovery-requests/complete', { token, newPassword })).status).toBe(400);
+    expect((await post('recovery-requests/completions', { token, newPassword })).status).toBe(400);
   });
 
   it('rejects invalid and expired links without changing the account', async () => {
@@ -67,8 +67,8 @@ describe('account recovery completion', () => {
       [account.accountId],
     );
 
-    expect((await post('recovery-requests/complete', { token, newPassword })).status).toBe(400);
-    expect((await post('recovery-requests/complete', { token: 'A'.repeat(43), newPassword })).status).toBe(400);
+    expect((await post('recovery-requests/completions', { token, newPassword })).status).toBe(400);
+    expect((await post('recovery-requests/completions', { token: 'A'.repeat(43), newPassword })).status).toBe(400);
     const unchanged = await context.pool.query<{ password_hash: string }>(
       'SELECT password_hash FROM identity_accounts WHERE id = $1', [account.accountId],
     );
@@ -87,7 +87,7 @@ describe('account recovery completion', () => {
     const next = await requestToken(account.email);
 
     expect(next).not.toBe(first);
-    expect((await post('recovery-requests/complete', { token: next, newPassword })).status).toBe(204);
+    expect((await post('recovery-requests/completions', { token: next, newPassword })).status).toBe(204);
   });
 
   it('invalidates a previous link immediately when another request is accepted', async () => {
@@ -96,7 +96,7 @@ describe('account recovery completion', () => {
     const secondRequest = await post('recovery-requests', { email: account.email });
 
     expect(secondRequest.status).toBe(202);
-    expect((await post('recovery-requests/complete', { token: firstToken, newPassword })).status).toBe(400);
+    expect((await post('recovery-requests/completions', { token: firstToken, newPassword })).status).toBe(400);
   });
 
   it('validates completion shape before applying the 30 per-minute limit', async () => {
@@ -109,11 +109,11 @@ describe('account recovery completion', () => {
       await new Promise(resolve => setTimeout(resolve, 500));
     }
 
-    expect((await post('recovery-requests/complete', { token: 'invalid', newPassword })).status).toBe(400);
+    expect((await post('recovery-requests/completions', { token: 'invalid', newPassword })).status).toBe(400);
     expect((await context.pool.query(
       "SELECT 1 FROM identity_recovery_rate_limits WHERE operation = 'completion'",
     )).rowCount).toBe(0);
-    expect((await post('recovery-requests/complete', { token: 'A'.repeat(43), newPassword })).status).toBe(400);
+    expect((await post('recovery-requests/completions', { token: 'A'.repeat(43), newPassword })).status).toBe(400);
     const { rows: [limit] } = await context.pool.query<{ source_digest: Buffer }>(
       "SELECT source_digest FROM identity_recovery_rate_limits WHERE operation = 'completion'",
     );
@@ -121,7 +121,7 @@ describe('account recovery completion', () => {
       `UPDATE identity_recovery_rate_limits SET attempts = 29
        WHERE operation = 'completion' AND source_digest = $1`, [limit.source_digest],
     );
-    expect((await post('recovery-requests/complete', { token: 'A'.repeat(43), newPassword })).status).toBe(400);
-    expect((await post('recovery-requests/complete', { token: 'A'.repeat(43), newPassword })).status).toBe(429);
+    expect((await post('recovery-requests/completions', { token: 'A'.repeat(43), newPassword })).status).toBe(400);
+    expect((await post('recovery-requests/completions', { token: 'A'.repeat(43), newPassword })).status).toBe(429);
   }, 30_000);
 });

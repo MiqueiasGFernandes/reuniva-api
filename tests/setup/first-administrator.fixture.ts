@@ -5,8 +5,8 @@ export async function startFirstAdministratorE2e() {
   try {
     await context.pool.query('DELETE FROM organization_memberships WHERE is_administrator');
     const confirm = (organizationId = context.churchA, authorization = context.adminA.authorization, body: unknown = { confirm: true }) => fetch(
-      `${context.url}/api/v1/organization-registrations/${organizationId}/complete`, {
-        method: 'POST', headers: { Authorization: authorization, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      `${context.url}/api/v1/organization-registrations/${organizationId}/completion`, {
+        method: 'PUT', headers: { Authorization: authorization, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
     const audit = (organizationId = context.churchA, authorization = context.adminA.authorization) => fetch(
       `${context.url}/api/v1/organizations/${organizationId}/first-administrator/audit`, { headers: { Authorization: authorization } });

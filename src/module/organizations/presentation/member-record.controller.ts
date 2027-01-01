@@ -14,6 +14,7 @@ import {
   Post,
   Put,
   Query,
+  Res,
   Delete,
   QueryMethod,
   ValidationPipe,
@@ -128,11 +129,14 @@ export class MemberRecordController {
   }
 
   @Post()
-  create(
+  async create(
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
     @Headers('authorization') authorization: string | undefined,
     @Body(validateMember) { name, email, phone }: CreateMemberDto,
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): void },
   ) {
-    return this.createMember.execute({ organizationId, authorization, name, email, phone });
+    const member = await this.createMember.execute({ organizationId, authorization, name, email, phone });
+    response.setHeader('Location', `/api/v1/organizations/${organizationId}/members/${member.id}`);
+    return member;
   }
 }

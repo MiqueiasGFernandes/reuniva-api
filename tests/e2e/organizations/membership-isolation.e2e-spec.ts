@@ -102,7 +102,7 @@ describe('organization membership isolation', () => {
       `${context.url}/api/v1/organizations/${context.organizationA}/membership-invitations/${invitationId}`,
       { method: 'DELETE', headers: { Authorization: context.administratorB.authorization } },
     );
-    const wrongRecipient = await post('membership-invitations/accept', context.invitee, { token });
+    const wrongRecipient = await post('membership-invitations/acceptances', context.invitee, { token });
 
     expect(foreign.status).toBe(404);
     expect(cancel.status).toBe(404);

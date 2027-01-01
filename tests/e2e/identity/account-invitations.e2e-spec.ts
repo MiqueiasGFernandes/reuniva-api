@@ -46,12 +46,12 @@ describe('account invitations', () => {
   }
 
   const confirm = (token: string, candidate = password) =>
-    post('identity/account-invitations/confirm', { token, password: candidate });
+    post('identity/account-invitations/confirmations', { token, password: candidate });
   const login = (email: string, candidate = password) =>
     post('identity/sessions', { email, password: candidate });
 
   it('serves the formatted invitation page with a matching script policy', async () => {
-    const response = await fetch(`${context.url}/api/v1/identity/account-invitations/confirm`);
+    const response = await fetch(`${context.url}/api/v1/identity/account-invitations/confirmations`);
     const html = await response.text();
     const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
     const expectedHash = createHash('sha256').update(script ?? '').digest('base64');
@@ -271,7 +271,7 @@ describe('account invitations', () => {
       configureHttp(secondApp);
       await secondApp.listen(0, '127.0.0.1');
       const secondUrl = await secondApp.getUrl();
-      const confirmOnSecondApp = () => fetch(`${secondUrl}/api/v1/identity/account-invitations/confirm`, {
+      const confirmOnSecondApp = () => fetch(`${secondUrl}/api/v1/identity/account-invitations/confirmations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: 'a'.repeat(43), password }),

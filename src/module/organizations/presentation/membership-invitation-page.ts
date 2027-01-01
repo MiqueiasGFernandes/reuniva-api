@@ -20,7 +20,7 @@ function post(path, body, accessToken) {
 createAccount.addEventListener('click', async () => {
   createAccount.disabled = true;
   try {
-    const response = await post('/api/v1/membership-invitations/start-account', { token });
+    const response = await post('/api/v1/membership-invitations/account-requests', { token });
     status.textContent = response.ok
       ? 'Confira seu e-mail. Se criar uma conta, volte ao convite original para aceitar o vínculo.'
       : 'Não foi possível iniciar o cadastro. Confira se o convite ainda está válido.';

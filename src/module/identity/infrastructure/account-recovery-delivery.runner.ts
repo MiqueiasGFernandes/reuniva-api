@@ -90,7 +90,7 @@ export class AccountRecoveryDeliveryRunner implements OnApplicationBootstrap, On
   private recoveryLink(): URL {
     const publicUrl = process.env.IDENTITY_RECOVERY_PUBLIC_URL;
     if (!publicUrl) throw new EmailDeliveryRejectedError('Configuração de recuperação indisponível.');
-    const link = new URL('/api/v1/identity/recovery-requests/complete', publicUrl);
+    const link = new URL('/api/v1/identity/recovery-requests/completions', publicUrl);
     if ((link.protocol !== 'https:' && !(link.protocol === 'http:' && link.hostname === '127.0.0.1'))
       || link.username || link.password) {
       throw new EmailDeliveryRejectedError('Configuração de recuperação inválida.');

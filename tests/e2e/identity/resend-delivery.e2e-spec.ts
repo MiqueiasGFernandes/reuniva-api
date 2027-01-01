@@ -52,7 +52,7 @@ describe('Resend live invitation E2E', () => {
         expect(invitations.rows[0].reserved_until).not.toBeNull();
 
         const password = 'synthetic test account password';
-        const confirmation = await fetch(`${context.url}/api/v1/identity/account-invitations/confirm`, {
+        const confirmation = await fetch(`${context.url}/api/v1/identity/account-invitations/confirmations`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token, password }),

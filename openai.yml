@@ -62,7 +62,7 @@ paths:
           description: Solicitação aceita.
         default:
           $ref: '#/components/responses/Problem'
-  /api/v1/identity/recovery-requests/complete:
+  /api/v1/identity/recovery-requests/completions:
     get:
       operationId: viewRecoveryForm
       summary: Exibir página de confirmação
@@ -96,7 +96,7 @@ paths:
           description: Operação concluída sem corpo.
         default:
           $ref: '#/components/responses/Problem'
-  /api/v1/identity/account-invitations/confirm:
+  /api/v1/identity/account-invitations/confirmations:
     get:
       operationId: viewAccountInvitationForm
       summary: Exibir página de confirmação
@@ -130,7 +130,7 @@ paths:
           description: Operação concluída sem corpo.
         default:
           $ref: '#/components/responses/Problem'
-  /api/v1/membership-invitations/accept:
+  /api/v1/membership-invitations/acceptances:
     get:
       operationId: viewMembershipInvitationForm
       summary: Exibir página de confirmação
@@ -237,7 +237,7 @@ paths:
                 $ref: '#/components/schemas/Registration'
         default:
           $ref: '#/components/responses/Problem'
-  /api/v1/organization-registrations/{organizationId}/complete:
+  /api/v1/organization-registrations/{organizationId}/completion:
     parameters:
     - name: organizationId
       in: path
@@ -245,7 +245,7 @@ paths:
       schema:
         type: string
         format: uuid
-    post:
+    put:
       operationId: completeRegistration
       summary: Concluir registro e designar primeiro administrador
       requestBody:
@@ -349,7 +349,7 @@ paths:
           description: Operação concluída sem corpo.
         default:
           $ref: '#/components/responses/Problem'
-  /api/v1/membership-invitations/start-account:
+  /api/v1/membership-invitations/account-requests:
     post:
       operationId: startInvitationAccount
       summary: Solicitar criação de conta a partir do convite
@@ -536,6 +536,12 @@ paths:
       responses:
         '201':
           description: Recurso criado.
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
           content:
             application/json:
               schema:
