@@ -35,6 +35,7 @@ import { PgRosterAccessRepository } from './infrastructure/pg-roster-access.repo
 import { RosterAccessController } from './presentation/roster-access.controller';
 import { MemberRecordController } from './presentation/member-record.controller';
 import { SearchMembersUseCase } from './application/use-cases/search-members.use-case';
+import { ListRosterUseCase } from './application/use-cases/list-roster.use-case';
 import { CorrectMemberRecordUseCase } from './application/use-cases/correct-member-record.use-case';
 import { RegisterRosterEntryUseCase } from './application/use-cases/register-roster-entry.use-case';
 import { RegisterRosterExitUseCase } from './application/use-cases/register-roster-exit.use-case';
@@ -101,6 +102,7 @@ import { OrganizationRegistrationController } from './presentation/organization-
     RegisterRosterExitUseCase,
     CorrectMemberRecordUseCase,
     SearchMembersUseCase,
+    ListRosterUseCase,
     GetMemberRecordUseCase,
     { provide: MEMBER_RECORD_REPOSITORY, useClass: PgMemberRecordRepository },
     RevokeOrganizationMembershipUseCase,

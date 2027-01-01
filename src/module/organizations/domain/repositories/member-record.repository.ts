@@ -30,7 +30,13 @@ export interface CorrectMemberRecord {
   occurredAt: number;
 }
 
+export interface RosterListResult {
+  items: Pick<MemberSearchItem, 'name' | 'email'>[];
+  total: number;
+}
+
 export interface IMemberRecordRepository {
+  listRoster(transaction: RegistrationTransaction, organizationId: string, limit: number, offset: number): Promise<RosterListResult>;
   registerRosterEntry(
     transaction: RegistrationTransaction,
     organizationId: string,

@@ -13,6 +13,7 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Delete,
   QueryMethod,
   ValidationPipe,
@@ -20,7 +21,9 @@ import {
 import { CorrectMemberRecordUseCase } from '../application/use-cases/correct-member-record.use-case';
 import { CreateMemberDto } from '../application/dtos/create-member.dto';
 import { SearchMembersDto } from '../application/dtos/search-members.dto';
+import { ListRosterDto } from '../application/dtos/list-roster.dto';
 import { SearchMembersUseCase } from '../application/use-cases/search-members.use-case';
+import { ListRosterUseCase } from '../application/use-cases/list-roster.use-case';
 import { RegisterRosterEntryUseCase } from '../application/use-cases/register-roster-entry.use-case';
 import { RegisterRosterExitUseCase } from '../application/use-cases/register-roster-exit.use-case';
 import { CreateMemberUseCase } from '../application/use-cases/create-member.use-case';
@@ -51,6 +54,7 @@ export class MemberRecordController {
     private readonly correctMember: CorrectMemberRecordUseCase,
     private readonly createMember: CreateMemberUseCase,
     private readonly getMemberRecord: GetMemberRecordUseCase,
+    private readonly listRoster: ListRosterUseCase,
     private readonly searchMembers: SearchMembersUseCase,
   ) {}
 
@@ -72,6 +76,16 @@ export class MemberRecordController {
     @Headers('authorization') authorization: string | undefined,
   ) {
     return this.registerRosterExit.execute({ organizationId, memberId, authorization });
+  }
+
+  @Get('roster')
+  @Header('Cache-Control', 'no-store')
+  list(
+    @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
+    @Headers('authorization') authorization: string | undefined,
+    @Query(validateMember) { page, pageSize }: ListRosterDto,
+  ) {
+    return this.listRoster.execute({ organizationId, authorization, page, pageSize });
   }
 
   @Get(':memberId')

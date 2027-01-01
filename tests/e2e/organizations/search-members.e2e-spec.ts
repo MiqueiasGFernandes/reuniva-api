@@ -171,6 +171,45 @@ describe('member search', () => {
     expect(await history()).toEqual(expect.arrayContaining(exit));
   });
 
+  it('lists only active members of the authorized church with email and paginated total', async () => {
+    await maintenance('PUT');
+    await maintenance('PUT', context.churchB);
+    const { secretary, secretaryB, reader, churchA, churchB, url } = context;
+    const [ana, bia] = await Promise.all([
+      addMembers(churchA, 'Ana Sintética', 1).then(([member]) => member),
+      addMembers(churchA, 'Bia Sintética', 1).then(([member]) => member),
+    ]);
+    const [foreign] = await addMembers(churchB, 'Outra Igreja', 1);
+    const move = (method: string, church: string, id: string, authorization: string) =>
+      fetch(`${url}/api/v1/organizations/${church}/members/${id}/roster-entry`, {
+        method, headers: { Authorization: authorization },
+      });
+    const list = (authorization: string, query = '', church = churchA) =>
+      fetch(`${url}/api/v1/organizations/${church}/members/roster${query}`, {
+        headers: { Authorization: authorization },
+      });
+
+    expect(await (await list(reader.authorization)).json()).toEqual({ items: [], total: 0 });
+    for (const member of [ana, bia]) {
+      expect((await move('PUT', churchA, member.id, secretary.authorization)).status).toBe(204);
+    }
+    expect((await move('PUT', churchB, foreign.id, secretaryB.authorization)).status).toBe(204);
+    const second = await list(reader.authorization, '?page=2&pageSize=1');
+    expect(second.headers.get('cache-control')).toBe('no-store');
+    expect(await second.json()).toEqual({ items: [{ name: bia.name, email: bia.email }], total: 2 });
+    expect(await (await list(reader.authorization, '?page=3&pageSize=1')).json()).toEqual({ items: [], total: 2 });
+    expect((await list(reader.authorization, '?pageSize=101')).status).toBe(400);
+    expect((await list(reader.authorization, '?page=1&page=2')).status).toBe(400);
+    expect((await list(reader.authorization, '', churchB)).status).toBe(404);
+
+    expect((await move('DELETE', churchA, ana.id, secretary.authorization)).status).toBe(204);
+    expect(await (await list(reader.authorization)).json()).toEqual({
+      items: [{ name: bia.name, email: bia.email }], total: 1,
+    });
+    await maintenance('DELETE');
+    expect((await list(secretary.authorization)).status).toBe(404);
+  });
+
   it('returns distinct homonyms and only permitted fields, with tenant-scoped counts', async () => {
     await maintenance('PUT');
     const expected = await addMembers(context.churchA, name, 2);
