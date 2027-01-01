@@ -7,7 +7,7 @@ import {
   MIN_MEMBER_SEARCH_PAGE_SIZE,
 } from '../../domain/constants/member-search-pagination';
 
-import { ROSTER_ORDERS, type RosterOrder } from '../../domain/repositories/member-record.repository';
+import { ROSTER_ORDERS, ROSTER_SORT_FIELDS, type RosterOrder, type RosterSortField } from '../../domain/repositories/member-record.repository';
 
 const UNSIGNED_INTEGER_PATTERN = /^\d+$/;
 
@@ -33,4 +33,8 @@ export class ListRosterDto {
   @ValidateIf((_, value) => value != null)
   @IsIn(ROSTER_ORDERS)
   order?: RosterOrder;
+
+  @ValidateIf((_, value) => value != null)
+  @IsIn(ROSTER_SORT_FIELDS)
+  sortBy?: RosterSortField;
 }

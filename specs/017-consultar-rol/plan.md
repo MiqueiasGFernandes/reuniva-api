@@ -5,3 +5,5 @@ Consultar a coleção em `GET /api/v1/organizations/{organizationId}/members`. A
 - Ordem padrão por nome crescente, com ID como desempate.
 - Exemplo de ordem decrescente: `GET /api/v1/organizations/{organizationId}/members?page=1&pageSize=25&order=desc`.
 - Usar `order=asc` para nome crescente.
+- Usar `sortBy=name` (padrão) ou `sortBy=createdAt`. Para fichas mais recentes primeiro, usar `GET /api/v1/organizations/{organizationId}/members?sortBy=createdAt&order=desc`.
+- A data é a criação da ficha registrada na auditoria. Fichas sem essa data aparecem no fim, com desempate pelo ID.

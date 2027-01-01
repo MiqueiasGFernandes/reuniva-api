@@ -1,4 +1,4 @@
-import type { RosterListResult, RosterOrder } from '../repositories/member-record.repository';
+import type { RosterListResult, RosterOrder, RosterSortField } from '../repositories/member-record.repository';
 
 export interface ListRosterCommand {
   organizationId: string;
@@ -6,6 +6,7 @@ export interface ListRosterCommand {
   page?: number;
   pageSize?: number;
   order?: RosterOrder;
+  sortBy?: RosterSortField;
 }
 
 export interface IListRosterUseCase {

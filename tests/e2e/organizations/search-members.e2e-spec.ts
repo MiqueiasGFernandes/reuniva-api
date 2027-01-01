@@ -200,6 +200,16 @@ describe('member search', () => {
     expect(await (await list(reader.authorization, '?page=3&pageSize=1')).json()).toEqual({ items: [], total: 2 });
     expect(await (await list(reader.authorization, '?pageSize=1&order=desc')).json())
       .toEqual({ items: [{ name: bia.name, email: bia.email }], total: 2 });
+    await context.pool.query(
+      `INSERT INTO member_creation_audit (organization_id, member_id, actor_account_id, occurred_at)
+       VALUES ($1, $2, $4, '2026-01-02'), ($1, $3, $4, '2026-01-01')`,
+      [churchA, ana.id, bia.id, secretary.accountId],
+    );
+    expect(await (await list(reader.authorization, '?sortBy=createdAt&pageSize=1')).json())
+      .toEqual({ items: [{ name: bia.name, email: bia.email }], total: 2 });
+    expect(await (await list(reader.authorization, '?sortBy=createdAt&order=desc&pageSize=1')).json())
+      .toEqual({ items: [{ name: ana.name, email: ana.email }], total: 2 });
+    expect((await list(reader.authorization, '?sortBy=email')).status).toBe(400);
     expect((await list(reader.authorization, '?order=invalid')).status).toBe(400);
     expect((await list(reader.authorization, '?pageSize=101')).status).toBe(400);
     expect((await list(reader.authorization, '?page=1&page=2')).status).toBe(400);

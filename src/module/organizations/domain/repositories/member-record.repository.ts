@@ -33,6 +33,9 @@ export interface CorrectMemberRecord {
 export const ROSTER_ORDERS = ['asc', 'desc'] as const;
 export type RosterOrder = typeof ROSTER_ORDERS[number];
 
+export const ROSTER_SORT_FIELDS = ['name', 'createdAt'] as const;
+export type RosterSortField = typeof ROSTER_SORT_FIELDS[number];
+
 export interface RosterListItem {
   name: string;
   email: string;
@@ -44,7 +47,7 @@ export interface RosterListResult {
 }
 
 export interface IMemberRecordRepository {
-  listRoster(transaction: RegistrationTransaction, organizationId: string, limit: number, offset: number, order: RosterOrder): Promise<RosterListResult>;
+  listRoster(transaction: RegistrationTransaction, organizationId: string, limit: number, offset: number, order: RosterOrder, sortBy: RosterSortField): Promise<RosterListResult>;
   registerRosterEntry(
     transaction: RegistrationTransaction,
     organizationId: string,

@@ -83,9 +83,9 @@ export class MemberRecordController {
   list(
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,
     @Headers('authorization') authorization: string | undefined,
-    @Query(validateMember) { page, pageSize, order }: ListRosterDto,
+    @Query(validateMember) { page, pageSize, order, sortBy }: ListRosterDto,
   ) {
-    return this.listRoster.execute({ organizationId, authorization, page, pageSize, order });
+    return this.listRoster.execute({ organizationId, authorization, page, pageSize, order, sortBy });
   }
 
   @Get(':memberId')
