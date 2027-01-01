@@ -194,20 +194,20 @@ describe('member search', () => {
       expect((await move('PUT', churchA, member.id, secretary.authorization)).status).toBe(204);
     }
     expect((await move('PUT', churchB, foreign.id, secretaryB.authorization)).status).toBe(204);
-    const second = await list(reader.authorization, '?page=2&pageSize=1');
+    const second = await list(reader.authorization, '?page=2&pageSize=1&sortBy=name&order=asc');
     expect(second.headers.get('cache-control')).toBe('no-store');
     expect(await second.json()).toEqual({ items: [{ name: bia.name, email: bia.email }], total: 2 });
     expect(await (await list(reader.authorization, '?page=3&pageSize=1')).json()).toEqual({ items: [], total: 2 });
-    expect(await (await list(reader.authorization, '?pageSize=1&order=desc')).json())
+    expect(await (await list(reader.authorization, '?pageSize=1&sortBy=name&order=desc')).json())
       .toEqual({ items: [{ name: bia.name, email: bia.email }], total: 2 });
     await context.pool.query(
       `INSERT INTO member_creation_audit (organization_id, member_id, actor_account_id, occurred_at)
        VALUES ($1, $2, $4, '2026-01-02'), ($1, $3, $4, '2026-01-01')`,
       [churchA, ana.id, bia.id, secretary.accountId],
     );
-    expect(await (await list(reader.authorization, '?sortBy=createdAt&pageSize=1')).json())
+    expect(await (await list(reader.authorization, '?sortBy=createdAt&order=asc&pageSize=1')).json())
       .toEqual({ items: [{ name: bia.name, email: bia.email }], total: 2 });
-    expect(await (await list(reader.authorization, '?sortBy=createdAt&order=desc&pageSize=1')).json())
+    expect(await (await list(reader.authorization, '?pageSize=1')).json())
       .toEqual({ items: [{ name: ana.name, email: ana.email }], total: 2 });
     expect((await list(reader.authorization, '?sortBy=email')).status).toBe(400);
     expect((await list(reader.authorization, '?order=invalid')).status).toBe(400);
