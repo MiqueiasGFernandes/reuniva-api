@@ -33,7 +33,7 @@ export class OrganizationRegistrationController {
     @Inject(CorrectOrganizationRegistrationDetailsUseCase) private readonly correctRegistrationDetails: CorrectOrganizationRegistrationDetailsUseCase,
   ) {}
 
-  @Post(':organizationId/complete')
+  @Put(':organizationId/completion')
   @HttpCode(HttpStatus.OK)
   complete(
     @Param('organizationId', new ParseUUIDPipe()) organizationId: string,

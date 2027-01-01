@@ -1,6 +1,6 @@
 # Contrato de confirmação da primeira administração
 
-`POST /api/v1/organization-registrations/{organizationId}/complete` exige Bearer token e corpo JSON `{ "confirm": true }`. A operação expressa a confirmação da própria conta autenticada. Antes da confirmação, a aplicação consumidora apresenta a igreja consultada pelo GET de cadastro e informa que a autoridade permite administrar vínculos e conceder permissões do rol.
+`PUT /api/v1/organization-registrations/{organizationId}/completion` exige Bearer token e corpo JSON `{ "confirm": true }`. A operação expressa a confirmação da própria conta autenticada. Antes da confirmação, a aplicação consumidora apresenta a igreja consultada pelo GET de cadastro e informa que a autoridade permite administrar vínculos e conceder permissões do rol.
 
 - `200` retorna `organizationId` e `status: "completed"` após sucesso ou repetição pelo mesmo titular, sem criar outra designação.
 - `400` indica corpo inválido ou confirmação ausente.

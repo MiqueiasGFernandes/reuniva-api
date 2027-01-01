@@ -32,7 +32,7 @@ export class AccountRecoveryController {
     await this.requestRecovery.execute(body.email, sourceIp);
   }
 
-  @Get('complete')
+  @Get('completions')
   @Header('Content-Type', 'text/html; charset=utf-8')
   @Header('Cache-Control', 'no-store')
   @Header('Referrer-Policy', 'no-referrer')
@@ -41,7 +41,7 @@ export class AccountRecoveryController {
     return accountRecoveryPage.html;
   }
 
-  @Post('complete')
+  @Post('completions')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Header('Cache-Control', 'no-store')
   async complete(@Body() body: CompleteAccountRecoveryDto, @Ip() sourceIp: string): Promise<void> {

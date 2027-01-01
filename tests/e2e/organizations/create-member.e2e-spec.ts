@@ -33,6 +33,7 @@ describe('manual member registration', () => {
       const response = await create(secretary.authorization, body);
       expect(response.status).toBe(201);
       const { id } = await response.json() as { id: string };
+      expect(response.headers.get('location')).toBe(`/api/v1/organizations/${churchA}/members/${id}`);
       expect(id).toMatch(/^[a-f0-9-]{36}$/);
       ids.push(id);
       const record = await pool.query('SELECT name, email, phone FROM member_records WHERE organization_id = $1 AND id = $2', [churchA, id]);

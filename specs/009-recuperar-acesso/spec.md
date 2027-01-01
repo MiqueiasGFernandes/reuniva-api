@@ -71,7 +71,7 @@ As operações de recuperação protegem segredos, evitam diferenças observáve
 ## Contrato externo
 
 - `POST /api/v1/identity/recovery-requests` recebe `{ "email": "..." }`. E-mail válido recebe `202` com corpo uniforme, cadastrado ou não.
-- `POST /api/v1/identity/recovery-requests/complete` recebe `{ "token": "...", "newPassword": "..." }`. Redefinição concluída recebe `204`; entrada inválida ou link indisponível recebe `400`.
+- `POST /api/v1/identity/recovery-requests/completions` recebe `{ "token": "...", "newPassword": "..." }`. Redefinição concluída recebe `204`; entrada inválida ou link indisponível recebe `400`.
 
 ## Entidades
 

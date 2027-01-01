@@ -22,7 +22,7 @@ export class AccountInvitationsController {
     @Inject(ACCOUNT_CONFIRMATION_RATE_LIMITER) private readonly rateLimiter: IAccountConfirmationRateLimiterPort,
   ) {}
 
-  @Get('confirm')
+  @Get('confirmations')
   @Header('Content-Type', 'text/html; charset=utf-8')
   @Header('Cache-Control', 'no-store')
   @Header('Referrer-Policy', 'no-referrer')
@@ -31,7 +31,7 @@ export class AccountInvitationsController {
     return accountInvitationPage.html;
   }
 
-  @Post('confirm')
+  @Post('confirmations')
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
   @UsePipes(new ValidationPipe({

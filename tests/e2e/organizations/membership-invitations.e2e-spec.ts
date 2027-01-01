@@ -39,7 +39,7 @@ describe('organization membership invitations', () => {
     const overpost = await post(issuePath, {
       email: context.invitee.email, permissions: ['read'], action: 'accept',
     }, context.administratorA.authorization);
-    const invalidToken = await post('membership-invitations/start-account', { token: 42 });
+    const invalidToken = await post('membership-invitations/account-requests', { token: 42 });
     expect(overpost.status).toBe(400);
     expect(invalidToken.status).toBe(400);
     expect(context.messages).toHaveLength(0);
@@ -56,8 +56,8 @@ describe('organization membership invitations', () => {
     expect(html).toContain('Entrar e aceitar');
     expect(html).toContain('Criar conta');
     expect(html).not.toContain(invitation.token);
-    const accepted = await post('membership-invitations/accept', { token: invitation.token }, context.invitee.authorization);
-    const repeated = await post('membership-invitations/accept', { token: invitation.token }, context.invitee.authorization);
+    const accepted = await post('membership-invitations/acceptances', { token: invitation.token }, context.invitee.authorization);
+    const repeated = await post('membership-invitations/acceptances', { token: invitation.token }, context.invitee.authorization);
     expect(accepted.status).toBe(204);
     expect(repeated.status).toBe(204);
     const memberships = await context.pool.query(
@@ -77,7 +77,7 @@ describe('organization membership invitations', () => {
       `${context.url}/api/v1/organizations/${context.organizationA}/memberships/${context.invitee.accountId}`,
       { method: 'DELETE', headers: { Authorization: context.administratorA.authorization } },
     );
-    const oldAcceptance = await post('membership-invitations/accept', { token: invitation.token }, context.invitee.authorization);
+    const oldAcceptance = await post('membership-invitations/acceptances', { token: invitation.token }, context.invitee.authorization);
     const active = await context.pool.query(
       `SELECT 1 FROM organization_memberships WHERE organization_id = $1 AND account_id = $2 AND ended_at IS NULL`,
       [context.organizationA, context.invitee.accountId],
@@ -99,8 +99,8 @@ describe('organization membership invitations', () => {
     );
     const replaced = await invite(email, ['read']);
     const current = await invite(email, ['maintenance']);
-    const oldAcceptance = await post('membership-invitations/accept', { token: replaced.token }, context.administratorB.authorization);
-    const accepted = await post('membership-invitations/accept', { token: current.token }, context.administratorB.authorization);
+    const oldAcceptance = await post('membership-invitations/acceptances', { token: replaced.token }, context.administratorB.authorization);
+    const accepted = await post('membership-invitations/acceptances', { token: current.token }, context.administratorB.authorization);
     const membership = await context.pool.query<{ id: string }>(
       'SELECT id FROM organization_memberships WHERE organization_id = $1 AND account_id = $2 AND ended_at IS NULL',
       [context.organizationA, context.administratorB.accountId],
@@ -129,7 +129,7 @@ describe('organization membership invitations', () => {
        SET created_at = now() - interval '8 days', expires_at = now() - interval '1 day'
        WHERE id = $1`, [invitation.invitationId],
     );
-    const accepted = await post('membership-invitations/accept', { token: invitation.token }, context.invitee.authorization);
+    const accepted = await post('membership-invitations/acceptances', { token: invitation.token }, context.invitee.authorization);
     const memberships = await context.pool.query(
       'SELECT 1 FROM organization_memberships WHERE organization_id = $1 AND account_id = $2 AND ended_at IS NULL',
       [context.organizationA, context.invitee.accountId],
@@ -149,7 +149,7 @@ describe('organization membership invitations', () => {
       `${context.url}/api/v1/organizations/${context.organizationA}/membership-invitations/${invitation.invitationId}`,
       { method: 'DELETE', headers: { Authorization: context.administratorA.authorization } },
     );
-    const acceptance = await post('membership-invitations/accept', { token: invitation.token }, context.invitee.authorization);
+    const acceptance = await post('membership-invitations/acceptances', { token: invitation.token }, context.invitee.authorization);
 
     expect(status.status).toBe(200);
     expect((await status.json() as { status: string }).status).toBe('active');
@@ -160,17 +160,17 @@ describe('organization membership invitations', () => {
   it('starts IAM-006 from the organizational invite without disclosing account existence', async () => {
     const existingAccountInvitation = await invite(context.accountWithoutMembership.email);
     const newAccountInvitation = await invite('new-person@example.test');
-    const existingStart = await post('membership-invitations/start-account', { token: existingAccountInvitation.token });
-    const start = await post('membership-invitations/start-account', { token: newAccountInvitation.token });
+    const existingStart = await post('membership-invitations/account-requests', { token: existingAccountInvitation.token });
+    const start = await post('membership-invitations/account-requests', { token: newAccountInvitation.token });
     expect(start.status).toBe(202);
     expect(await start.text()).toBe(await existingStart.text());
     const accountInvitation = context.messages.at(-1)!;
     expect(accountInvitation.to).toBe('new-person@example.test');
     const accountToken = new URL(accountInvitation.text.match(/https?:\/\/\S+/)![0]).hash.slice(1);
-    const confirmed = await post('identity/account-invitations/confirm', { token: accountToken, password });
+    const confirmed = await post('identity/account-invitations/confirmations', { token: accountToken, password });
     const login = await post('identity/sessions', { email: 'new-person@example.test', password });
     const session = await login.json() as { accessToken: string };
-    const accepted = await post('membership-invitations/accept', { token: newAccountInvitation.token }, `Bearer ${session.accessToken}`);
+    const accepted = await post('membership-invitations/acceptances', { token: newAccountInvitation.token }, `Bearer ${session.accessToken}`);
 
     expect(confirmed.status).toBe(204);
     expect(login.status).toBe(200);

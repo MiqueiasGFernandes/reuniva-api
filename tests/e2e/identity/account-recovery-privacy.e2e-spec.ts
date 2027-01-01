@@ -39,7 +39,7 @@ describe('account recovery privacy and organizational consistency', () => {
     const log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     try {
       const token = await recoveryToken(account.email);
-      const response = await post('recovery-requests/complete', { token, newPassword });
+      const response = await post('recovery-requests/completions', { token, newPassword });
       const body = await response.text();
       const diagnostics = JSON.stringify([...warn.mock.calls, ...log.mock.calls]);
 
@@ -83,7 +83,7 @@ describe('account recovery privacy and organizational consistency', () => {
     );
     const token = await recoveryToken(account.email);
 
-    expect((await post('recovery-requests/complete', { token, newPassword })).status).toBe(204);
+    expect((await post('recovery-requests/completions', { token, newPassword })).status).toBe(204);
     const after = await context.pool.query(
       `SELECT organization_id, account_id, is_administrator, started_at, ended_at
        FROM organization_memberships WHERE id = $1`, [membershipId],

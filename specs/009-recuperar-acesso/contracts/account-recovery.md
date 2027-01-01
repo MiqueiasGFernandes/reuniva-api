@@ -20,7 +20,7 @@ Só uma conta ativa origina uma mensagem para o e-mail associado. O endpoint con
 
 ## Concluir redefinição
 
-`POST /recovery-requests/complete`
+`POST /recovery-requests/completions`
 
 ```json
 { "token": "<recovery-token>", "newPassword": "<new-password>" }

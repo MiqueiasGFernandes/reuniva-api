@@ -19,7 +19,7 @@ export class IssueAccountInvitationUseCase implements IIssueAccountInvitationUse
   async execute(rawEmail: string, publicUrl: string): Promise<void> {
     const email = rawEmail.trim().toLowerCase();
     if (!isEmail(email)) throw new Error('Informe um e-mail válido.');
-    const link = new URL('/api/v1/identity/account-invitations/confirm', publicUrl);
+    const link = new URL('/api/v1/identity/account-invitations/confirmations', publicUrl);
     if (link.protocol !== 'https:' && !(link.protocol === 'http:' && link.hostname === '127.0.0.1')) {
       throw new Error('A URL pública do convite deve usar HTTPS.');
     }

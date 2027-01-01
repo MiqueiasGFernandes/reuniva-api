@@ -45,7 +45,7 @@ describe('account recovery requests', () => {
     expect(activeBody).toBe(unknownBody);
     expect(context.messages).toHaveLength(1);
     expect(context.messages[0]).toMatchObject({ to: account.email });
-    expect(context.messages[0].text).toContain('/api/v1/identity/recovery-requests/complete#');
+    expect(context.messages[0].text).toContain('/api/v1/identity/recovery-requests/completions#');
     expect(context.messages[0].text).not.toContain(account.password);
     const job = await context.pool.query<{ id: string }>(
       'SELECT id FROM identity_recovery_delivery_jobs WHERE account_id = $1', [account.accountId],
@@ -105,7 +105,7 @@ describe('account recovery requests', () => {
   });
 
   it('serves a non-cacheable recovery form without exposing the token in the request path', async () => {
-    const response = await fetch(`${context.url}/api/v1/identity/recovery-requests/complete`);
+    const response = await fetch(`${context.url}/api/v1/identity/recovery-requests/completions`);
     const html = await response.text();
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
@@ -152,7 +152,7 @@ describe('account recovery requests', () => {
       `SELECT state FROM identity_recovery_delivery_jobs WHERE account_id = $1`, [account.accountId],
     );
     expect(job.rows[0]?.state).toBe('failed');
-    expect((await post('recovery-requests/complete', { token, newPassword: account.password })).status).toBe(400);
+    expect((await post('recovery-requests/completions', { token, newPassword: account.password })).status).toBe(400);
   });
 
   it('retries a transient delivery after restart with the same token and idempotency key', async () => {

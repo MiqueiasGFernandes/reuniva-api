@@ -54,7 +54,7 @@ describe('Resend live account recovery E2E', () => {
       expect(stored.rows[0].token_hash).toEqual(createHash('sha256').update(token).digest());
 
       const newPassword = 'a live synthetic recovery password';
-      const confirmation = await fetch(`${context.url}/api/v1/identity/recovery-requests/complete`, {
+      const confirmation = await fetch(`${context.url}/api/v1/identity/recovery-requests/completions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, newPassword }),

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { CorrectMemberRecord, IMemberRecordRepository, MemberSearchItem, MemberSearchResult, NewMemberRecord } from '../domain/repositories/member-record.repository';
+import type { CorrectMemberRecord, IMemberRecordRepository, MemberSearchItem, MemberSearchResult, NewMemberRecord, RosterListResult, RosterOrder, RosterSortField } from '../domain/repositories/member-record.repository';
 import type { RegistrationTransaction } from '../domain/repositories/registration-transaction';
 import { PgTransaction } from './pg-transaction';
 
@@ -59,6 +59,37 @@ export class PgMemberRecordRepository implements IMemberRecordRepository {
       [organizationId, memberId],
     );
     return result.rows[0] ?? null;
+  }
+
+  async listRoster(
+    transaction: RegistrationTransaction,
+    organizationId: string,
+    limit: number,
+    offset: number,
+    order: RosterOrder,
+    sortBy: RosterSortField,
+  ): Promise<RosterListResult> {
+    const sortColumn = sortBy === 'createdAt' ? 'created_at' : 'name';
+    const direction = order === 'desc' ? 'DESC' : 'ASC';
+    const result = await PgTransaction.clientFor(transaction).query<{ items: RosterListResult['items']; total: string }>(
+      `WITH matches AS (
+         SELECT member.id, member.name, member.email, creation.occurred_at AS created_at
+         FROM roster_entries AS entry
+         JOIN member_records AS member
+           ON member.organization_id = entry.organization_id AND member.id = entry.member_id
+         LEFT JOIN member_creation_audit AS creation
+           ON creation.organization_id = member.organization_id AND creation.member_id = member.id
+         WHERE entry.organization_id = $1 AND entry.exited_at IS NULL
+       ), page AS (
+         SELECT id, name, email, created_at FROM matches ORDER BY ${sortColumn} ${direction} NULLS LAST, id LIMIT $2 OFFSET $3
+       )
+       SELECT (SELECT count(*) FROM matches) AS total,
+              COALESCE(jsonb_agg(jsonb_build_object('name', page.name, 'email', page.email) ORDER BY page.${sortColumn} ${direction} NULLS LAST, page.id), '[]'::jsonb) AS items
+       FROM page`,
+      [organizationId, limit, offset],
+    );
+    const { items, total } = result.rows[0];
+    return { items, total: Number(total) };
   }
 
   async search(

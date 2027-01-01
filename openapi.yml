@@ -1,0 +1,1120 @@
+openapi: 3.2.0
+info:
+  title: Reuniva API
+  version: 1.0.0
+servers:
+- url: https://reuniva-web-api.onrender.com
+security:
+- bearerAuth: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Verificar disponibilidade do processo
+      security: []
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/identity/sessions:
+    post:
+      operationId: createSession
+      summary: Criar sessão
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionInput'
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/identity/sessions/current:
+    delete:
+      operationId: deleteCurrentSession
+      summary: Encerrar sessão atual
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/identity/recovery-requests:
+    post:
+      operationId: requestRecovery
+      summary: Solicitar recuperação de acesso
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailInput'
+      responses:
+        '202':
+          description: Solicitação aceita.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/identity/recovery-requests/completions:
+    get:
+      operationId: viewRecoveryForm
+      summary: Exibir página de confirmação
+      security: []
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            text/html:
+              schema:
+                type: string
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: submitRecovery
+      summary: Enviar confirmação
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryInput'
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/identity/account-invitations/confirmations:
+    get:
+      operationId: viewAccountInvitationForm
+      summary: Exibir página de confirmação
+      security: []
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            text/html:
+              schema:
+                type: string
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: submitAccountInvitation
+      summary: Enviar confirmação
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmationInput'
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/membership-invitations/acceptances:
+    get:
+      operationId: viewMembershipInvitationForm
+      summary: Exibir página de confirmação
+      security: []
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            text/html:
+              schema:
+                type: string
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: submitMembershipInvitation
+      summary: Enviar confirmação
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenInput'
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organization-registrations:
+    post:
+      operationId: createRegistration
+      summary: Criar solicitação de registro
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationInput'
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+        '200':
+          description: Resultado da solicitação original.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organization-registrations/{organizationId}:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      operationId: getRegistration
+      summary: Consultar solicitação de registro
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: replaceRegistration
+      summary: Substituir dados do registro pendente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationDetails'
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organization-registrations/{organizationId}/completion:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    put:
+      operationId: completeRegistration
+      summary: Concluir registro e designar primeiro administrador
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DesignationInput'
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Designation'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/first-administrator/audit:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      operationId: getFirstAdministratorAudit
+      summary: Consultar auditoria da primeira designação
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FirstAdministratorAudit'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/membership-invitations:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    post:
+      operationId: issueMembershipInvitation
+      summary: Emitir convite de vínculo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationInput'
+      responses:
+        '201':
+          description: Recurso criado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationIssued'
+        '202':
+          description: Envio pendente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationIssued'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/membership-invitations/{invitationId}:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: invitationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      operationId: getMembershipInvitation
+      summary: Consultar situação do convite
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitationStatus'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: cancelMembershipInvitation
+      summary: Cancelar convite
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/membership-invitations/account-requests:
+    post:
+      operationId: startInvitationAccount
+      summary: Solicitar criação de conta a partir do convite
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenInput'
+      responses:
+        '202':
+          description: Solicitação aceita.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/memberships/current:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    delete:
+      operationId: leaveMembership
+      summary: Encerrar próprio vínculo
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/memberships/{accountId}:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: accountId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    delete:
+      operationId: revokeMembership
+      summary: Revogar vínculo de uma conta
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/roster-access/{accountId}/maintenance:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: accountId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    put:
+      operationId: grantRosterMaintenance
+      summary: Alterar concessão de manutenção do rol
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: revokeRosterMaintenance
+      summary: Alterar concessão de manutenção do rol
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/roster-access/audit:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      operationId: listRosterAccessAudit
+      summary: Consultar auditoria de acesso ao rol
+      parameters:
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterAudit'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/members:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      operationId: listRoster
+      summary: Listar membros ativos do rol
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+      - name: sortBy
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - name
+          - createdAt
+          default: createdAt
+          description: Data de criação da ficha. Datas ausentes ficam no fim.
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: desc
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createMember
+      summary: Cadastrar ficha de membro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberInput'
+      responses:
+        '201':
+          description: Recurso criado.
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberCreated'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/members/search:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    query:
+      operationId: searchMembers
+      summary: Buscar fichas por nome sem incluir o termo na URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchInput'
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberSearchPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/members/{memberId}:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: memberId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      operationId: getMember
+      summary: Consultar ficha de membro
+      responses:
+        '200':
+          description: Consulta ou operação concluída.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: correctMember
+      summary: Corrigir campos da ficha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberPatch'
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/members/{memberId}/roster-entry:
+    parameters:
+    - name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    - name: memberId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    put:
+      operationId: registerRosterEntry
+      summary: Registrar entrada no rol
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: registerRosterExit
+      summary: Registrar saída do rol
+      responses:
+        '204':
+          description: Operação concluída sem corpo.
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  responses:
+    Problem:
+      description: Erro retornado pela API.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - instance
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+        fields:
+          type: array
+          items:
+            type: string
+    MemberInput:
+      type: object
+      required:
+      - name
+      - email
+      - phone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 40
+    MemberPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 40
+      minProperties: 1
+    Member:
+      type: object
+      required:
+      - id
+      - name
+      - email
+      - phone
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+          maxLength: 40
+    MemberCreated:
+      type: object
+      required:
+      - id
+      properties:
+        id:
+          type: string
+          format: uuid
+    RosterItem:
+      type: object
+      required:
+      - name
+      - email
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    RosterPage:
+      type: object
+      required:
+      - items
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RosterItem'
+        total:
+          type: integer
+          minimum: 0
+    MemberSearchPage:
+      type: object
+      required:
+      - items
+      - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+        total:
+          type: integer
+          minimum: 0
+    SearchInput:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        page:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 1
+        pageSize:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+    SessionInput:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          minLength: 1
+          writeOnly: true
+    Session:
+      type: object
+      required:
+      - accessToken
+      properties:
+        accessToken:
+          type: string
+    EmailInput:
+      type: object
+      required:
+      - email
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    RecoveryInput:
+      type: object
+      required:
+      - token
+      - newPassword
+      properties:
+        token:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+          writeOnly: true
+        newPassword:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+    ConfirmationInput:
+      type: object
+      required:
+      - token
+      - password
+      properties:
+        token:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+          writeOnly: true
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+    TokenInput:
+      type: object
+      required:
+      - token
+      properties:
+        token:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{43}$
+          writeOnly: true
+    InvitationInput:
+      type: object
+      required:
+      - email
+      - permissions
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        permissions:
+          type: array
+          items:
+            type: string
+            enum:
+            - read
+            - maintenance
+    InvitationIssued:
+      type: object
+      required:
+      - invitationId
+      - expiresAt
+      properties:
+        invitationId:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+    InvitationStatus:
+      type: object
+      required:
+      - invitationId
+      - status
+      - expiresAt
+      properties:
+        invitationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - pending
+          - active
+          - failed
+          - accepted
+          - cancelled
+          - superseded
+          - expired
+        expiresAt:
+          anyOf:
+          - type: integer
+            description: Unix epoch em milissegundos.
+          - type: 'null'
+        message:
+          type: string
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+    OrganizationDetails:
+      type: object
+      required:
+      - name
+      - municipality
+      - stateCode
+      - email
+      - phone
+      properties:
+        name:
+          type: string
+        municipality:
+          type: string
+        stateCode:
+          type: string
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        phone:
+          type: string
+    RegistrationInput:
+      type: object
+      required:
+      - organization
+      - acceptedTerms
+      properties:
+        organization:
+          $ref: '#/components/schemas/OrganizationDetails'
+        acceptedTerms:
+          type: boolean
+          const: true
+    Registration:
+      oneOf:
+      - type: object
+        required:
+        - state
+        - organizationId
+        - expiresAt
+        - organization
+        properties:
+          state:
+            type: string
+            enum:
+            - pending
+          organizationId:
+            type: string
+            format: uuid
+          expiresAt:
+            type: string
+            format: date-time
+          organization:
+            $ref: '#/components/schemas/OrganizationDetails'
+      - type: object
+        required:
+        - state
+        - organizationId
+        properties:
+          state:
+            type: string
+            enum:
+            - completed
+          organizationId:
+            type: string
+            format: uuid
+      - type: object
+        required:
+        - state
+        properties:
+          state:
+            type: string
+            enum:
+            - expired
+    DesignationInput:
+      type: object
+      required:
+      - confirm
+      properties:
+        confirm:
+          type: boolean
+          const: true
+    Designation:
+      type: object
+      required:
+      - organizationId
+      - status
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - completed
+    FirstAdministratorAudit:
+      type: object
+      required:
+      - organizationId
+      - actorAccountId
+      - targetAccountId
+      - action
+      - occurredAt
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        actorAccountId:
+          type: string
+          format: uuid
+        targetAccountId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - first-administrator-designated
+        occurredAt:
+          type: string
+          format: date-time
+    RosterAuditItem:
+      type: object
+      required:
+      - organizationId
+      - actorAccountId
+      - targetAccountId
+      - action
+      - capability
+      - occurredAt
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        actorAccountId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        targetAccountId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - grant
+          - revoke
+          - membership_end
+          - membership_revoked
+        capability:
+          anyOf:
+          - type: string
+            enum:
+            - read
+            - maintenance
+          - type: 'null'
+        occurredAt:
+          type: string
+          format: date-time
+    RosterAudit:
+      type: object
+      required:
+      - items
+      - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RosterAuditItem'
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'

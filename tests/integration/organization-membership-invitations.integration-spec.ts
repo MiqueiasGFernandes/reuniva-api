@@ -65,7 +65,7 @@ describe('organization membership invitation transactions', () => {
       FOR EACH ROW EXECUTE FUNCTION reject_membership_invitation_audit();
     `);
 
-    const response = await post('membership-invitations/accept', { token }, context.invitee.authorization);
+    const response = await post('membership-invitations/acceptances', { token }, context.invitee.authorization);
     const memberships = await context.pool.query(
       'SELECT id FROM organization_memberships WHERE organization_id = $1 AND account_id = $2',
       [context.organizationA, context.invitee.accountId],
@@ -85,8 +85,8 @@ describe('organization membership invitation transactions', () => {
   it('serializes concurrent acceptance into one membership, two grants, and one audit event', async () => {
     const token = await issue();
     const responses = await Promise.all([
-      post('membership-invitations/accept', { token }, context.invitee.authorization),
-      post('membership-invitations/accept', { token }, context.invitee.authorization),
+      post('membership-invitations/acceptances', { token }, context.invitee.authorization),
+      post('membership-invitations/acceptances', { token }, context.invitee.authorization),
     ]);
     const membership = await context.pool.query(
       `SELECT id FROM organization_memberships WHERE organization_id = $1 AND account_id = $2 AND ended_at IS NULL`,
@@ -113,7 +113,7 @@ describe('organization membership invitation transactions', () => {
       [context.organizationA, context.administratorA.accountId],
     );
 
-    const response = await post('membership-invitations/accept', { token }, context.invitee.authorization);
+    const response = await post('membership-invitations/acceptances', { token }, context.invitee.authorization);
     const memberships = await context.pool.query(
       'SELECT id FROM organization_memberships WHERE organization_id = $1 AND account_id = $2',
       [context.organizationA, context.invitee.accountId],
@@ -124,7 +124,7 @@ describe('organization membership invitation transactions', () => {
 
   it('acknowledges an earlier acceptance after the inviting administrator loses authority', async () => {
     const token = await issue();
-    const accept = () => post('membership-invitations/accept', { token }, context.invitee.authorization);
+    const accept = () => post('membership-invitations/acceptances', { token }, context.invitee.authorization);
     expect((await accept()).status).toBe(204);
     await context.pool.query(
       'UPDATE organization_memberships SET ended_at = now() WHERE organization_id = $1 AND account_id = $2',
@@ -143,7 +143,7 @@ describe('organization membership invitation transactions', () => {
       fetch(`${context.url}/api/v1/organizations/${context.organizationA}/membership-invitations/${invitationId}`, {
         method: 'DELETE', headers: { Authorization: context.administratorA.authorization },
       }),
-      post('membership-invitations/accept', { token }, context.invitee.authorization),
+      post('membership-invitations/acceptances', { token }, context.invitee.authorization),
     ]);
     const membership = await context.pool.query(
       `SELECT id FROM organization_memberships WHERE organization_id = $1 AND account_id = $2 AND ended_at IS NULL`,
@@ -179,7 +179,7 @@ describe('organization membership invitation transactions', () => {
       `SELECT state FROM organization_membership_invitations WHERE email = $1 AND organization_id = $2 AND state = 'failed'`,
       [context.invitee.email, context.organizationA],
     );
-    const accepted = await post('membership-invitations/accept', { token }, context.invitee.authorization);
+    const accepted = await post('membership-invitations/acceptances', { token }, context.invitee.authorization);
 
     expect(replacement.status).toBe(503);
     expect(active.rows[0].expires_at).toEqual(before.rows[0].expires_at);
@@ -252,7 +252,7 @@ describe('organization membership invitation transactions', () => {
 
   it('deletes terminal invitation data after retention without deleting audit history', async () => {
     const token = await issue();
-    const accepted = await post('membership-invitations/accept', { token }, context.invitee.authorization);
+    const accepted = await post('membership-invitations/acceptances', { token }, context.invitee.authorization);
     expect(accepted.status).toBe(204);
     const invitation = await context.pool.query<{ id: string }>(
       `SELECT id FROM organization_membership_invitations WHERE organization_id = $1 AND state = 'accepted'`,

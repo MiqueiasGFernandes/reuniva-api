@@ -32,7 +32,7 @@ export class MembershipInvitationController {
     return this.invitations.execute({ action: 'status', organizationId, invitationId, authorization });
   }
 
-  @Post('membership-invitations/start-account')
+  @Post('membership-invitations/account-requests')
   @HttpCode(202)
   @Header('Cache-Control', 'no-store')
   async startAccount(@Body(invitationBodyValidation) body: MembershipInvitationTokenDto) {
@@ -40,7 +40,7 @@ export class MembershipInvitationController {
     return result && 'message' in result ? { message: result.message } : {};
   }
 
-  @Get('membership-invitations/accept')
+  @Get('membership-invitations/acceptances')
   @Header('Content-Type', 'text/html; charset=utf-8')
   @Header('Cache-Control', 'no-store')
   @Header('Referrer-Policy', 'no-referrer')
@@ -49,7 +49,7 @@ export class MembershipInvitationController {
     return membershipInvitationPage.html;
   }
 
-  @Post('membership-invitations/accept')
+  @Post('membership-invitations/acceptances')
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
   accept(@Body(invitationBodyValidation) body: MembershipInvitationTokenDto, @Headers('authorization') authorization: string | undefined) {
