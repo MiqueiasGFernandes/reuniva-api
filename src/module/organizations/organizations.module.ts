@@ -37,6 +37,7 @@ import { MemberRecordController } from './presentation/member-record.controller'
 import { SearchMembersUseCase } from './application/use-cases/search-members.use-case';
 import { CorrectMemberRecordUseCase } from './application/use-cases/correct-member-record.use-case';
 import { RegisterRosterEntryUseCase } from './application/use-cases/register-roster-entry.use-case';
+import { RegisterRosterExitUseCase } from './application/use-cases/register-roster-exit.use-case';
 import { CreateMemberUseCase } from './application/use-cases/create-member.use-case';
 import { MEMBER_RECORD_REPOSITORY } from './domain/repositories/member-record.repository';
 import { PgMemberRecordRepository } from './infrastructure/pg-member-record.repository';
@@ -97,6 +98,7 @@ import { OrganizationRegistrationController } from './presentation/organization-
   providers: [
     CreateMemberUseCase,
     RegisterRosterEntryUseCase,
+    RegisterRosterExitUseCase,
     CorrectMemberRecordUseCase,
     SearchMembersUseCase,
     GetMemberRecordUseCase,

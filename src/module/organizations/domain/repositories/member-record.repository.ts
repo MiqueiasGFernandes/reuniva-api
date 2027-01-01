@@ -38,6 +38,13 @@ export interface IMemberRecordRepository {
     actorAccountId: string,
     occurredAt: number,
   ): Promise<{ found: boolean; inserted: boolean }>;
+  registerRosterExit(
+    transaction: RegistrationTransaction,
+    organizationId: string,
+    memberId: string,
+    actorAccountId: string,
+    occurredAt: number,
+  ): Promise<{ found: boolean; updated: boolean }>;
   correct(transaction: RegistrationTransaction, record: CorrectMemberRecord): Promise<boolean>;
   findById(transaction: RegistrationTransaction, organizationId: string, memberId: string): Promise<MemberSearchItem | null>;
   search(

@@ -28,6 +28,31 @@ export class PgMemberRecordRepository implements IMemberRecordRepository {
     return result.rows[0];
   }
 
+  async registerRosterExit(
+    transaction: RegistrationTransaction,
+    organizationId: string,
+    memberId: string,
+    actorAccountId: string,
+    occurredAt: number,
+  ): Promise<{ found: boolean; updated: boolean }> {
+    const result = await PgTransaction.clientFor(transaction).query<{ found: boolean; updated: boolean }>(
+      `WITH member AS (
+         SELECT organization_id, id FROM member_records WHERE organization_id = $1 AND id = $2
+       ), movement AS (
+         UPDATE roster_entries AS entry
+         SET exited_by_account_id = $3, exited_at = GREATEST($4::timestamptz, entry.entered_at)
+         FROM member
+         WHERE entry.organization_id = member.organization_id AND entry.member_id = member.id
+           AND entry.exited_at IS NULL
+         RETURNING entry.id
+       )
+       SELECT EXISTS (SELECT 1 FROM member) AS found,
+              EXISTS (SELECT 1 FROM movement) AS updated`,
+      [organizationId, memberId, actorAccountId, new Date(occurredAt)],
+    );
+    return result.rows[0];
+  }
+
   async findById(transaction: RegistrationTransaction, organizationId: string, memberId: string): Promise<MemberSearchItem | null> {
     const result = await PgTransaction.clientFor(transaction).query<MemberSearchItem>(
       'SELECT id, name, email, phone FROM member_records WHERE organization_id = $1 AND id = $2',
