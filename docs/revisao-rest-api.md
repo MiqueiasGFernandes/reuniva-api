@@ -1,6 +1,6 @@
 # Revisão das rotas HTTP da Reuniva API
 
-O [contrato OpenAPI](../openai.yml) descreve as operações atuais.
+O [contrato OpenAPI](../openapi.yml) descreve as operações atuais.
 
 - `POST /organizations/{organizationId}/members` responde `201 Created` com o ID e `Location` apontando para a ficha.
 - `PUT /organization-registrations/{organizationId}/completion` representa a conclusão única do cadastro. Repetir a solicitação com a mesma autorização preserva o estado e o histórico.
