@@ -654,7 +654,79 @@ paths:
           description: Operação concluída sem corpo.
         default:
           $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/member-imports:
+    parameters:
+    - $ref: '#/components/parameters/MemberImportOrganization'
+    post:
+      operationId: createMemberImportPreview
+      summary: Criar prévia temporária de importação
+      description: Exige manutenção do rol. Envie uma aba XLSX de até 1 MiB, com até 1000 linhas e cabeçalhos Nome, E-mail e Telefone. Use dados sintéticos no ensaio.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  contentMediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+            encoding:
+              file:
+                contentType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+      responses:
+        '201':
+          description: Prévia criada sem alterar o rol.
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri-reference
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberImportPreview'
+        default:
+          $ref: '#/components/responses/Problem'
+  /api/v1/organizations/{organizationId}/member-imports/{importId}:
+    parameters:
+    - $ref: '#/components/parameters/MemberImportOrganization'
+    - name: importId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    get:
+      operationId: getMemberImportPreview
+      summary: Consultar prévia da própria igreja que ainda não expirou
+      description: Exige manutenção do rol. Prévias de outra igreja, inexistentes ou expiradas retornam 404.
+      responses:
+        '200':
+          description: Prévia disponível por até 24 horas.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberImportPreview'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
+  parameters:
+    MemberImportOrganization:
+      name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   securitySchemes:
     bearerAuth:
       type: http
@@ -1118,3 +1190,34 @@ components:
           anyOf:
           - type: string
           - type: 'null'
+    MemberImportPreview:
+      type: object
+      required: [id, expiresAt, total, rows]
+      properties:
+        id:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+        total:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemberImportRow'
+    MemberImportRow:
+      type: object
+      required: [rowNumber, name, email, phone]
+      properties:
+        rowNumber:
+          type: integer
+          minimum: 2
+        name:
+          type: [string, 'null']
+        email:
+          type: [string, 'null']
+        phone:
+          type: [string, 'null']

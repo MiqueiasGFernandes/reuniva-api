@@ -88,6 +88,14 @@ import { IdentitySessionController } from '../identity/presentation/identity-ses
 import { RegistrationExpirationRunner } from './infrastructure/registration-expiration.runner';
 import { OrganizationRegistrationController } from './presentation/organization-registration.controller';
 
+import { MemberImportPreviewController } from './presentation/member-import-preview.controller';
+import { CreateMemberImportPreviewUseCase, GetMemberImportPreviewUseCase } from './application/use-cases/member-import-preview.use-case';
+import { MEMBER_IMPORT_PREVIEWS } from './domain/repositories/member-import-preview.repository';
+import { MEMBER_IMPORT_SPREADSHEET } from './application/ports/member-import-spreadsheet.port';
+import { PgMemberImportPreviewRepository } from './infrastructure/pg-member-import-preview.repository';
+import { XlsxMemberImportSpreadsheet } from './infrastructure/xlsx-member-import-spreadsheet';
+import { MemberImportRetentionRunner } from './infrastructure/member-import-retention.runner';
+
 @Module({
   exports: [
     AuthorizeRosterAccessUseCase,
@@ -95,8 +103,14 @@ import { OrganizationRegistrationController } from './presentation/organization-
     CloseRequestingAccountUseCase,
     ExpireOverdueRegistrationRequestsUseCase,
   ],
-  controllers: [OrganizationMembershipController, MembershipInvitationController, FirstAdministratorAuditController, RosterAccessController, MemberRecordController, OrganizationRegistrationController, IdentitySessionController, AccountInvitationsController, AccountRecoveryController],
+  controllers: [MemberImportPreviewController, OrganizationMembershipController, MembershipInvitationController, FirstAdministratorAuditController, RosterAccessController, MemberRecordController, OrganizationRegistrationController, IdentitySessionController, AccountInvitationsController, AccountRecoveryController],
   providers: [
+    CreateMemberImportPreviewUseCase,
+    GetMemberImportPreviewUseCase,
+    PgMemberImportPreviewRepository,
+    { provide: MEMBER_IMPORT_PREVIEWS, useExisting: PgMemberImportPreviewRepository },
+    { provide: MEMBER_IMPORT_SPREADSHEET, useClass: XlsxMemberImportSpreadsheet },
+    MemberImportRetentionRunner,
     CreateMemberUseCase,
     RegisterRosterEntryUseCase,
     RegisterRosterExitUseCase,
