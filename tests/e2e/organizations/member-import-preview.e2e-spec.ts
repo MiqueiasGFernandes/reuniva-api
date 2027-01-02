@@ -1,3 +1,4 @@
+import { PgMemberImportPreviewRepository } from '../../../src/module/organizations/infrastructure/pg-member-import-preview.repository';
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { startRosterAccessE2e } from '../../setup/roster-access.fixture';
@@ -69,6 +70,8 @@ describe('member import preview', () => {
     await maintenance('PUT');
     await pool.query("UPDATE member_import_previews SET expires_at = now() - interval '1 second'");
     expect((await read(churchA, secretary.authorization)).status).toBe(404);
+    await new PgMemberImportPreviewRepository(pool).deleteExpired();
+    expect((await pool.query('SELECT id FROM member_import_previews')).rows).toEqual([]);
     expect(await activeRoster()).toEqual(before);
     expect((await pool.query('SELECT count(*)::int AS total FROM member_records')).rows).toEqual([{ total: 1 }]);
   });

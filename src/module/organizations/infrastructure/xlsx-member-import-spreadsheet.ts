@@ -7,6 +7,7 @@ import { MAX_MEMBER_IMPORT_FILE_BYTES, type IMemberImportSpreadsheetPort } from 
 import { MemberImportError } from '../domain/exceptions/member-import.error';
 
 const MAX_ROWS = 1000;
+const MAX_WORKSHEET_COLUMNS = 26;
 const MAX_EXPANDED_BYTES = 4 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES = 128;
 const HEADER = ['nome', 'e-mail', 'telefone'];
@@ -19,7 +20,7 @@ function cellText(value: CellValue<string> | null): string | null {
 }
 
 function checkCellReference(address: string): void {
-  const match = /^[A-C]([1-9]\d{0,3})$/.exec(address);
+  const match = /^[A-Z]([1-9]\d{0,3})$/.exec(address);
   if (!match || Number(match[1]) > MAX_ROWS + 1) throw new MemberImportError();
 }
 
@@ -39,7 +40,7 @@ function workbookXmlParser() {
       }
     }
     if (tag === 'c') {
-      if (++columns > HEADER.length) throw new MemberImportError();
+      if (++columns > MAX_WORKSHEET_COLUMNS) throw new MemberImportError();
       if (attrs.r) checkCellReference(attrs.r);
     }
     if (tag === 'dimension' && attrs.ref) {
@@ -82,7 +83,8 @@ export class XlsxMemberImportSpreadsheet implements IMemberImportSpreadsheetPort
       const [sheet, extraSheet] = await readWorkbook(file, { parseNumber: value => value });
       if (!sheet || extraSheet) throw new MemberImportError();
       const [header, ...data] = sheet.data;
-      if (header?.length !== HEADER.length || !HEADER.every((name, index) => cellText(header[index])?.toLowerCase() === name)) {
+      if (!header || header.slice(3).some(value => cellText(value)) ||
+          !HEADER.every((name, index) => cellText(header[index] ?? null)?.toLowerCase() === name)) {
         throw new MemberImportError();
       }
       if (data.length > MAX_ROWS) throw new MemberImportError();

@@ -660,7 +660,7 @@ paths:
     post:
       operationId: createMemberImportPreview
       summary: Criar prévia temporária de importação
-      description: Exige manutenção do rol. Envie uma aba XLSX de até 1 MiB, com até 1000 linhas e cabeçalhos Nome, E-mail e Telefone. Use dados sintéticos no ensaio.
+      description: Exige manutenção do rol. Envie uma aba XLSX de até 1 MiB, com até 1000 linhas e cabeçalhos Nome, E-mail e Telefone. Preencha Telefone como texto para preservar zeros à esquerda. Use dados sintéticos no ensaio.
       requestBody:
         required: true
         content:
